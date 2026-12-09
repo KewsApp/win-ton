@@ -22,25 +22,30 @@
   .screen { display: none; flex-direction: column; height: 100vh; padding: 20px; padding-top: 20px; padding-bottom: 90px; overflow-y: auto; }
   .screen.active { display: flex; }
 
-  /* Шапка с балансом */
   .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
   .balance-box { background: rgba(255,255,255,0.05); border: 1px solid rgba(0,255,136,0.3); padding: 8px 16px; border-radius: 12px; display: flex; align-items: center; gap: 8px; box-shadow: 0 0 15px rgba(0,255,136,0.1); }
   .balance-amount { font-size: 20px; font-weight: 900; color: #00ff88; }
   .balance-currency { font-size: 12px; color: #a0b0c0; font-weight: 700; }
   
-  /* Кнопка пополнения */
   .deposit-btn { background: linear-gradient(90deg, #00ff88, #00cc6a); color: #000; border: none; padding: 10px 20px; border-radius: 12px; font-weight: 900; font-size: 14px; cursor: pointer; text-transform: uppercase; box-shadow: 0 5px 15px rgba(0,255,136,0.3); }
   .deposit-btn:active { transform: scale(0.95); }
 
-  /* РУЛЕТКА */
-  .roulette-wrapper { margin-bottom: 30px; position: relative; }
-  .roulette-pointer { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); font-size: 24px; color: #00ff88; z-index: 10; filter: drop-shadow(0 0 5px #00ff88); }
-  .roulette-container { width: 100%; height: 100px; background: #000; border-radius: 16px; border: 2px solid #222; overflow: hidden; position: relative; box-shadow: inset 0 0 30px rgba(0,0,0,1); }
-  .roulette-strip { display: flex; height: 100%; position: absolute; left: 0; top: 0; }
-  .r-item { width: 60px; height: 100%; display: flex; justify-content: center; align-items: center; font-size: 20px; font-weight: 900; color: #fff; border-right: 1px solid rgba(255,255,255,0.1); flex-shrink: 0; }
-  .r-red { background: #ff4a4a; }
-  .r-black { background: #1a1a1a; }
-  .r-green { background: #00ff88; color: #000; }
+  /* ВЕРТИКАЛЬНАЯ РУЛЕТКА (БАРАБАН) */
+  .roulette-wrapper { position: relative; height: 250px; width: 100px; margin: 0 auto 30px; overflow: hidden; border-radius: 20px; border: 4px solid #222; background: #000; box-shadow: inset 0 0 30px #000, 0 0 20px rgba(0,255,136,0.2); }
+  .roulette-strip-vert { position: absolute; top: 0; left: 0; width: 100%; display: flex; flex-direction: column; transition: transform 4s cubic-bezier(0.1, 0.7, 0.1, 1); }
+  .rv-item { height: 50px; width: 100%; display: flex; justify-content: center; align-items: center; font-size: 20px; font-weight: 900; color: #fff; border-bottom: 1px solid rgba(255,255,255,0.1); flex-shrink: 0; }
+  .rv-red { background: #ff4a4a; }
+  .rv-black { background: #1a1a1a; }
+  .rv-green { background: #00ff88; color: #000; }
+  
+  .roulette-pointer-horizontal { position: absolute; top: 50%; left: 0; right: 0; height: 4px; background: #00ff88; transform: translateY(-50%); z-index: 10; box-shadow: 0 0 15px #00ff88; }
+  .roulette-pointer-horizontal::before, .roulette-pointer-horizontal::after { content: '▶'; position: absolute; top: -8px; font-size: 14px; color: #00ff88; }
+  .roulette-pointer-horizontal::before { left: -5px; }
+  .roulette-pointer-horizontal::after { right: -5px; transform: rotate(180deg); }
+
+  .bet-input-group { display: flex; align-items: center; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 5px 15px; margin-bottom: 15px; }
+  .bet-input-group input { background: none; border: none; color: #fff; font-size: 16px; font-weight: 700; outline: none; width: 100%; padding: 10px 0; }
+  .bet-input-group span { color: #00ff88; font-weight: 900; font-size: 14px; }
 
   .bet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .bet-btn { padding: 15px 10px; border-radius: 12px; text-align: center; font-weight: 800; font-size: 14px; cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
@@ -64,8 +69,6 @@
   /* COINFLIP */
   .coin-area { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 200px; }
   .coin { width: 120px; height: 120px; background: #ffcc00; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 60px; border: 8px solid #fff; box-shadow: 0 0 30px rgba(255,204,0,0.5); transition: transform 2s ease-out; }
-  .coin.heads { transform: rotateY(0deg); }
-  .coin.tails { transform: rotateY(180deg); }
 
   /* МЕНЮ */
   .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; height: 80px; background: #151824; border-top: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-around; align-items: center; z-index: 1000; padding-bottom: env(safe-area-inset-bottom); }
@@ -73,12 +76,14 @@
   .nav-item.active { color: #00ff88; }
   .nav-icon { font-size: 24px; }
 
-  /* МОДАЛКА */
+  /* МОДАЛКИ */
   .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(5px); }
-  .modal-content { background: #151824; padding: 30px; border-radius: 20px; text-align: center; border: 1px solid #00ff88; box-shadow: 0 0 40px rgba(0,255,136,0.2); max-width: 300px; width: 100%; }
+  .modal-content { background: #151824; padding: 30px; border-radius: 20px; text-align: center; border: 1px solid #00ff88; box-shadow: 0 0 40px rgba(0,255,136,0.2); max-width: 320px; width: 90%; }
   .modal-content h2 { font-size: 24px; margin-bottom: 10px; color: #00ff88; }
   .modal-content p { font-size: 14px; color: #a0b0c0; margin-bottom: 20px; }
-  .modal-btn { background: #00ff88; color: #000; border: none; padding: 15px; width: 100%; border-radius: 12px; font-weight: 900; font-size: 16px; cursor: pointer; }
+  .modal-input { width: 100%; padding: 15px; background: #000; border: 1px solid #333; border-radius: 12px; color: #fff; font-size: 18px; font-weight: 900; text-align: center; margin-bottom: 20px; outline: none; }
+  .modal-btn { background: #00ff88; color: #000; border: none; padding: 15px; width: 100%; border-radius: 12px; font-weight: 900; font-size: 16px; cursor: pointer; margin-bottom: 10px; }
+  .modal-btn.cancel { background: rgba(255,255,255,0.1); color: #fff; }
 </style>
 </head>
 <body>
@@ -90,14 +95,17 @@
         <span class="balance-amount" id="balance">0.00</span>
         <span class="balance-currency">TON</span>
       </div>
-      <button class="deposit-btn" onclick="openDeposit()">Пополнить</button>
+      <button class="deposit-btn" onclick="startDeposit()">Пополнить</button>
     </div>
 
     <div class="roulette-wrapper">
-      <div class="roulette-pointer">▼</div>
-      <div class="roulette-container">
-        <div class="roulette-strip" id="roulette-strip"></div>
-      </div>
+      <div class="roulette-pointer-horizontal"></div>
+      <div class="roulette-strip-vert" id="roulette-strip"></div>
+    </div>
+
+    <div class="bet-input-group">
+      <input type="number" id="bet-roulette" value="0.1" step="0.1" min="0.1">
+      <span>TON</span>
     </div>
 
     <div class="bet-grid">
@@ -105,8 +113,6 @@
       <div class="bet-btn black" onclick="spin('black', 2)">Черное x2</div>
       <div class="bet-btn green" onclick="spin('green', 14)">Зеро x14</div>
     </div>
-    
-    <div style="text-align: center; color: #5a6b7c; font-size: 12px; margin-top: 20px;">Мин. ставка: 0.1 TON</div>
   </div>
 
   <!-- ЭКРАН 2: MINES -->
@@ -116,15 +122,20 @@
         <span class="balance-amount" id="balance2">0.00</span>
         <span class="balance-currency">TON</span>
       </div>
-      <button class="deposit-btn" onclick="openDeposit()">Пополнить</button>
+      <button class="deposit-btn" onclick="startDeposit()">Пополнить</button>
     </div>
 
     <h2 style="text-align:center; margin-bottom:20px;">Mines</h2>
     <div class="mines-grid" id="mines-grid"></div>
     
+    <div class="bet-input-group">
+      <input type="number" id="bet-mines" value="0.1" step="0.1" min="0.1">
+      <span>TON</span>
+    </div>
+
     <div class="game-controls">
-      <button class="game-btn btn-start" id="minesStartBtn" onclick="startMines()">Старт (0.1 TON)</button>
-      <button class="game-btn btn-cashout" id="minesCashoutBtn" onclick="cashoutMines()" style="display:none;">Забрать (0.00)</button>
+      <button class="game-btn btn-start" id="minesStartBtn" onclick="startMines()">Старт</button>
+      <button class="game-btn btn-cashout" id="minesCashoutBtn" onclick="cashoutMines()" style="display:none;">Забрать</button>
     </div>
   </div>
 
@@ -135,7 +146,7 @@
         <span class="balance-amount" id="balance3">0.00</span>
         <span class="balance-currency">TON</span>
       </div>
-      <button class="deposit-btn" onclick="openDeposit()">Пополнить</button>
+      <button class="deposit-btn" onclick="startDeposit()">Пополнить</button>
     </div>
 
     <h2 style="text-align:center; margin-bottom:20px;">Coinflip</h2>
@@ -144,7 +155,12 @@
       <div class="coin" id="coin">🪙</div>
     </div>
 
-    <div class="bet-grid" style="margin-top: 30px;">
+    <div class="bet-input-group" style="margin-top: 20px;">
+      <input type="number" id="bet-coin" value="0.1" step="0.1" min="0.1">
+      <span>TON</span>
+    </div>
+
+    <div class="bet-grid">
       <div class="bet-btn red" onclick="playCoinflip('heads')">Орел</div>
       <div class="bet-btn black" onclick="playCoinflip('tails')">Решка</div>
     </div>
@@ -166,22 +182,31 @@
     </div>
   </div>
 
-  <div class="modal" id="depositModal">
+  <!-- МОДАЛКА ПОПОЛНЕНИЯ (ШАГ 1: ПОДКЛЮЧЕНИЕ) -->
+  <div class="modal" id="depositStep1">
     <div class="modal-content">
       <h2>Пополнение</h2>
-      <p>Выберите сумму для пополнения (от 0.1 до 5 TON)</p>
+      <p>Шаг 1: Подключите ваш кошелек</p>
       <div id="ton_connect_button" style="margin-bottom: 15px;"></div>
-      <button class="modal-btn" style="background: rgba(255,255,255,0.1); color: #fff;" onclick="closeModal('depositModal')">Отмена</button>
+      <button class="modal-btn cancel" onclick="closeModal('depositStep1')">Отмена</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ПОПОЛНЕНИЯ (ШАГ 2: ВВОД СУММЫ) -->
+  <div class="modal" id="depositStep2">
+    <div class="modal-content">
+      <h2>Пополнение</h2>
+      <p>Шаг 2: Введите сумму (от 0.1 до 5 TON)</p>
+      <input type="number" class="modal-input" id="depositAmount" value="0.5" step="0.1" min="0.1" max="5">
+      <button class="modal-btn" onclick="confirmDeposit()">Оплатить</button>
+      <button class="modal-btn cancel" onclick="closeModal('depositStep2')">Отмена</button>
     </div>
   </div>
 
   <script>
-    // ═══ НАСТРОЙКИ ═══
-    const TON_OPERATOR = 'UQAcWYfex49EGLbZCODd4Qi93yGxAdsvc8u7sVzqZTTIXOP2'; // Сюда придут деньги
-    let balance = 1.0; // Стартовый баланс для теста
-    // ═════════════════
+    const TON_OPERATOR = 'UQAcWYfex49EGLbZCODd4Qi93yGxAdsvc8u7sVzqZTTIXOP2';
+    let balance = 1.0;
 
-    // Обновление баланса на всех экранах
     function updateBalance() {
       document.getElementById('balance').textContent = balance.toFixed(2);
       document.getElementById('balance2').textContent = balance.toFixed(2);
@@ -189,7 +214,6 @@
     }
     updateBalance();
 
-    // Переключение вкладок
     function switchTab(tab, el) {
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -201,79 +225,104 @@
 
     // ═══ TON CONNECT (ПОПОЛНЕНИЕ) ═══
     const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
-      manifestUrl: 'https://kyyovrstack.github.io/NFT-drop/tonconnect-manifest.json'
+      manifestUrl: 'https://kewsapp.github.io/win-ton/tonconnect-manifest.json' // Обновил ссылку
     });
 
-    let depositMode = false;
+    let isConnected = false;
 
-    function openDeposit() {
-      document.getElementById('depositModal').style.display = 'flex';
-      depositMode = true;
-      // Открываем окно кошелька
-      tonConnectUI.openModal();
+    function startDeposit() {
+      document.getElementById('depositStep1').style.display = 'flex';
+      
+      // Если кошелек уже подключен, сразу переходим к шагу 2
+      if (isConnected) {
+        closeModal('depositStep1');
+        document.getElementById('depositStep2').style.display = 'flex';
+      } else {
+        // Иначе открываем окно TonConnect
+        tonConnectUI.openModal();
+      }
     }
 
-    tonConnectUI.onStatusChange(async (wallet) => {
-      if (wallet && depositMode) {
-        depositMode = false;
-        
-        const amount = 0.5; // Сумма пополнения (0.5 TON)
-        const nanoAmount = Math.floor(amount * 1000000000).toString();
-        
-        try {
-          await tonConnectUI.sendTransaction({
-            validUntil: Math.floor(Date.now() / 1000) + 600,
-            messages: [{
-              address: TON_OPERATOR,
-              amount: nanoAmount
-            }]
-          });
-          
-          // Имитация успешного пополнения
-          balance += amount;
-          updateBalance();
-          closeModal('depositModal');
-          
-          document.getElementById('winTitle').textContent = 'Успех!';
-          document.getElementById('winTitle').style.color = '#00ff88';
-          document.getElementById('winText').textContent = `Баланс пополнен на ${amount} TON`;
-          document.getElementById('winModal').style.display = 'flex';
-        } catch(e) {
-          alert('Ошибка: ' + e.message);
+    tonConnectUI.onStatusChange((wallet) => {
+      if (wallet) {
+        isConnected = true;
+        // Если мы в процессе пополнения, перекидываем на шаг 2
+        if (document.getElementById('depositStep1').style.display === 'flex') {
+          closeModal('depositStep1');
+          document.getElementById('depositStep2').style.display = 'flex';
         }
+      } else {
+        isConnected = false;
       }
     });
 
-    // ═══ РУЛЕТКА ═══
-    const strip = document.getElementById('roulette-strip');
+    async function confirmDeposit() {
+      const amount = parseFloat(document.getElementById('depositAmount').value);
+      if (isNaN(amount) || amount < 0.1 || amount > 5) {
+        alert('Введите сумму от 0.1 до 5 TON');
+        return;
+      }
+
+      const nanoAmount = Math.floor(amount * 1000000000).toString();
+
+      try {
+        await tonConnectUI.sendTransaction({
+          validUntil: Math.floor(Date.now() / 1000) + 600,
+          messages: [{
+            address: TON_OPERATOR,
+            amount: nanoAmount
+          }]
+        });
+        
+        balance += amount;
+        updateBalance();
+        closeModal('depositStep2');
+        
+        document.getElementById('winTitle').textContent = 'Успех!';
+        document.getElementById('winTitle').style.color = '#00ff88';
+        document.getElementById('winText').textContent = `Баланс пополнен на ${amount} TON`;
+        document.getElementById('winModal').style.display = 'flex';
+      } catch(e) {
+        alert('Ошибка: ' + e.message);
+      }
+    }
+
+    // ═══ ВЕРТИКАЛЬНАЯ РУЛЕТКА ═══
+    const stripVert = document.getElementById('roulette-strip');
     const colors = ['red', 'black', 'red', 'black', 'green', 'red', 'black', 'red', 'black'];
     let isSpinning = false;
 
+    // Заполняем ленту
     for(let i=0; i<100; i++) {
       const c = colors[Math.floor(Math.random() * colors.length)];
       const div = document.createElement('div');
-      div.className = 'r-item r-' + c;
+      div.className = 'rv-item rv-' + c;
       div.textContent = c === 'green' ? '0' : '';
-      strip.appendChild(div);
+      stripVert.appendChild(div);
     }
 
     function spin(betColor, multiplier) {
       if (isSpinning) return;
-      if (balance < 0.1) { alert('Недостаточно средств'); return; }
+      const betAmount = parseFloat(document.getElementById('bet-roulette').value);
       
+      if (isNaN(betAmount) || betAmount <= 0) return alert('Введите ставку');
+      if (balance < betAmount) return alert('Недостаточно средств');
+
       isSpinning = true;
-      balance -= 0.1;
+      balance -= betAmount;
       updateBalance();
       
       const winColor = colors[Math.floor(Math.random() * colors.length)];
-      const offset = 3000 + Math.floor(Math.random() * 1000);
+      // Смещение: каждый элемент по 50px. Берем случайный индекс в середине ленты
+      const randomIndex = 50 + Math.floor(Math.random() * 20);
+      const offset = randomIndex * 50;
       
-      strip.style.transition = 'transform 4s cubic-bezier(0.1, 0.7, 0.1, 1)';
-      strip.style.transform = `translateX(-${offset}px)`;
+      // Прокручиваем вниз (отрицательное значение, так как это translateY)
+      stripVert.style.transform = `translateY(-${offset}px)`;
 
       setTimeout(() => {
         if (betColor === winColor) {
-          const winAmount = 0.1 * multiplier;
+          const winAmount = betAmount * multiplier;
           balance += winAmount;
           updateBalance();
           document.getElementById('winTitle').textContent = 'Победа!';
@@ -287,9 +336,12 @@
         document.getElementById('winModal').style.display = 'flex';
         
         setTimeout(() => {
-          strip.style.transition = 'none';
-          strip.style.transform = 'translateX(0)';
-          setTimeout(() => { isSpinning = false; }, 100);
+          stripVert.style.transition = 'none';
+          stripVert.style.transform = 'translateY(0)';
+          setTimeout(() => { 
+            stripVert.style.transition = 'transform 4s cubic-bezier(0.1, 0.7, 0.1, 1)';
+            isSpinning = false; 
+          }, 50);
         }, 2000);
       }, 4000);
     }
@@ -298,6 +350,7 @@
     let minesActive = false;
     let minesMultiplier = 1.0;
     let minesRevealed = 0;
+    let currentMinesBet = 0;
     const totalMines = 3;
     let minePositions = [];
 
@@ -314,8 +367,12 @@
     initMines();
 
     function startMines() {
-      if (balance < 0.1) { alert('Недостаточно средств'); return; }
-      balance -= 0.1;
+      const betAmount = parseFloat(document.getElementById('bet-mines').value);
+      if (isNaN(betAmount) || betAmount <= 0) return alert('Введите ставку');
+      if (balance < betAmount) return alert('Недостаточно средств');
+
+      balance -= betAmount;
+      currentMinesBet = betAmount;
       updateBalance();
       
       minesActive = true;
@@ -323,7 +380,6 @@
       minesRevealed = 0;
       minePositions = [];
       
-      // Генерируем позиции мин
       while(minePositions.length < totalMines) {
         const pos = Math.floor(Math.random() * 16);
         if(!minePositions.includes(pos)) minePositions.push(pos);
@@ -332,14 +388,13 @@
       initMines();
       document.getElementById('minesStartBtn').style.display = 'none';
       document.getElementById('minesCashoutBtn').style.display = 'block';
-      document.getElementById('minesCashoutBtn').textContent = 'Забрать (0.10)';
+      document.getElementById('minesCashoutBtn').textContent = `Забрать (${betAmount.toFixed(2)})`;
     }
 
     function clickMine(index, cell) {
       if (!minesActive || cell.classList.contains('revealed')) return;
       
       if (minePositions.includes(index)) {
-        // Бомба
         cell.textContent = '💣';
         cell.classList.add('bomb');
         minesActive = false;
@@ -351,24 +406,21 @@
         document.getElementById('winText').textContent = 'Вы подорвались на мине.';
         document.getElementById('winModal').style.display = 'flex';
       } else {
-        // Звезда
         cell.textContent = '💎';
         cell.classList.add('revealed');
         minesRevealed++;
         minesMultiplier += 0.2;
-        const cashoutAmount = 0.1 * minesMultiplier;
+        const cashoutAmount = currentMinesBet * minesMultiplier;
         document.getElementById('minesCashoutBtn').textContent = `Забрать (${cashoutAmount.toFixed(2)})`;
         
-        if (minesRevealed === 13) {
-          cashoutMines();
-        }
+        if (minesRevealed === 13) cashoutMines();
       }
     }
 
     function cashoutMines() {
       if (!minesActive) return;
       minesActive = false;
-      const winAmount = 0.1 * minesMultiplier;
+      const winAmount = currentMinesBet * minesMultiplier;
       balance += winAmount;
       updateBalance();
       
@@ -386,10 +438,12 @@
 
     function playCoinflip(choice) {
       if (isCoinFlipping) return;
-      if (balance < 0.1) { alert('Недостаточно средств'); return; }
+      const betAmount = parseFloat(document.getElementById('bet-coin').value);
+      if (isNaN(betAmount) || betAmount <= 0) return alert('Введите ставку');
+      if (balance < betAmount) return alert('Недостаточно средств');
       
       isCoinFlipping = true;
-      balance -= 0.1;
+      balance -= betAmount;
       updateBalance();
       
       const result = Math.random() < 0.5 ? 'heads' : 'tails';
@@ -399,11 +453,12 @@
       
       setTimeout(() => {
         if (choice === result) {
-          balance += 0.2;
+          const winAmount = betAmount * 2;
+          balance += winAmount;
           updateBalance();
           document.getElementById('winTitle').textContent = 'Победа!';
           document.getElementById('winTitle').style.color = '#00ff88';
-          document.getElementById('winText').textContent = 'Вы выиграли 0.20 TON';
+          document.getElementById('winText').textContent = `Вы выиграли ${winAmount.toFixed(2)} TON`;
         } else {
           document.getElementById('winTitle').textContent = 'Проигрыш';
           document.getElementById('winTitle').style.color = '#ff4a4a';
@@ -423,4 +478,4 @@
     }
   </script>
 </body>
-</html>
+  </html>
