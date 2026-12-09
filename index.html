@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>LuckySpin</title>
+<title>Winter LuckySpin</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
 <style>
@@ -12,14 +12,32 @@
   
   body { 
     font-family: 'Montserrat', sans-serif; 
-    background: #0b0e14; 
-    background-image: radial-gradient(circle at 50% 0%, rgba(0, 255, 136, 0.15), transparent 60%);
+    background: #06121e; 
+    background-image: 
+      radial-gradient(circle at 50% 0%, rgba(0, 150, 255, 0.15), transparent 60%),
+      radial-gradient(circle at 50% 100%, rgba(0, 255, 136, 0.1), transparent 50%);
     color: #fff; 
     min-height: 100vh; 
     overflow-x: hidden;
+    position: relative;
   }
 
-  .screen { display: none; flex-direction: column; height: 100vh; padding: 20px; padding-top: 20px; padding-bottom: 90px; overflow-y: auto; }
+  /* Снег */
+  .snowflake { position: fixed; top: -10px; color: rgba(255,255,255,0.6); font-size: 1em; pointer-events: none; z-index: 1; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
+
+  /* Елки на фоне */
+  .bg-trees { position: fixed; bottom: 0; left: 0; width: 100%; height: 150px; z-index: 0; pointer-events: none; background: url('https://i.ibb.co/3s6yG7B/trees-bg.png') no-repeat bottom center; background-size: cover; opacity: 0.3; }
+
+  /* Гирлянда */
+  .garland { position: fixed; top: 0; left: 0; width: 100%; height: 20px; z-index: 10; display: flex; justify-content: space-around; pointer-events: none; }
+  .light { width: 10px; height: 15px; border-radius: 50%; background: #ff0000; box-shadow: 0 0 10px #ff0000; animation: blink 1.5s infinite alternate; }
+  .light:nth-child(even) { background: #00ff00; box-shadow: 0 0 10px #00ff00; animation-delay: 0.5s; }
+  .light:nth-child(3n) { background: #0000ff; box-shadow: 0 0 10px #0000ff; animation-delay: 1s; }
+  .light:nth-child(4n) { background: #ffff00; box-shadow: 0 0 10px #ffff00; animation-delay: 1.2s; }
+  @keyframes blink { 0% { opacity: 0.3; } 100% { opacity: 1; } }
+
+  .screen { display: none; flex-direction: column; height: 100vh; padding: 20px; padding-top: 40px; padding-bottom: 90px; overflow-y: auto; position: relative; z-index: 2; }
   .screen.active { display: flex; }
 
   .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
@@ -30,18 +48,22 @@
   .deposit-btn { background: linear-gradient(90deg, #00ff88, #00cc6a); color: #000; border: none; padding: 10px 20px; border-radius: 12px; font-weight: 900; font-size: 14px; cursor: pointer; text-transform: uppercase; box-shadow: 0 5px 15px rgba(0,255,136,0.3); }
   .deposit-btn:active { transform: scale(0.95); }
 
-  /* ВЕРТИКАЛЬНАЯ РУЛЕТКА (БАРАБАН) */
-  .roulette-wrapper { position: relative; height: 250px; width: 100px; margin: 0 auto 30px; overflow: hidden; border-radius: 20px; border: 4px solid #222; background: #000; box-shadow: inset 0 0 30px #000, 0 0 20px rgba(0,255,136,0.2); }
-  .roulette-strip-vert { position: absolute; top: 0; left: 0; width: 100%; display: flex; flex-direction: column; transition: transform 4s cubic-bezier(0.1, 0.7, 0.1, 1); }
-  .rv-item { height: 50px; width: 100%; display: flex; justify-content: center; align-items: center; font-size: 20px; font-weight: 900; color: #fff; border-bottom: 1px solid rgba(255,255,255,0.1); flex-shrink: 0; }
-  .rv-red { background: #ff4a4a; }
-  .rv-black { background: #1a1a1a; }
-  .rv-green { background: #00ff88; color: #000; }
-  
-  .roulette-pointer-horizontal { position: absolute; top: 50%; left: 0; right: 0; height: 4px; background: #00ff88; transform: translateY(-50%); z-index: 10; box-shadow: 0 0 15px #00ff88; }
-  .roulette-pointer-horizontal::before, .roulette-pointer-horizontal::after { content: '▶'; position: absolute; top: -8px; font-size: 14px; color: #00ff88; }
-  .roulette-pointer-horizontal::before { left: -5px; }
-  .roulette-pointer-horizontal::after { right: -5px; transform: rotate(180deg); }
+  /* КРУГЛАЯ РУЛЕТКА */
+  .roulette-container { position: relative; width: 280px; height: 280px; margin: 0 auto 30px; }
+  .roulette-wheel {
+    width: 100%; height: 100%; border-radius: 50%;
+    background: conic-gradient(
+      #ff4a4a 0deg 30deg, #00ff88 30deg 60deg, #1a1a1a 60deg 90deg, 
+      #ff4a4a 90deg 120deg, #00ff88 120deg 150deg, #1a1a1a 150deg 180deg,
+      #ff4a4a 180deg 210deg, #00ff88 210deg 240deg, #1a1a1a 240deg 270deg,
+      #ff4a4a 270deg 300deg, #00ff88 300deg 330deg, #1a1a1a 330deg 360deg
+    );
+    box-shadow: 0 0 30px rgba(0,0,0,0.8), inset 0 0 20px rgba(0,0,0,0.5);
+    border: 8px solid #222;
+    transition: transform 4s cubic-bezier(0.1, 0.7, 0.1, 1);
+  }
+  .roulette-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 60px; height: 60px; background: #222; border-radius: 50%; border: 4px solid #fff; display: flex; justify-content: center; align-items: center; font-size: 20px; font-weight: 900; z-index: 10; box-shadow: 0 0 15px #000; }
+  .roulette-pointer-top { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-size: 30px; color: #fff; z-index: 20; filter: drop-shadow(0 0 5px #fff); }
 
   .bet-input-group { display: flex; align-items: center; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 5px 15px; margin-bottom: 15px; }
   .bet-input-group input { background: none; border: none; color: #fff; font-size: 16px; font-weight: 700; outline: none; width: 100%; padding: 10px 0; }
@@ -67,18 +89,21 @@
   .btn-cashout { background: linear-gradient(90deg, #ffcc00, #ff9900); color: #000; }
 
   /* COINFLIP */
-  .coin-area { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 200px; }
-  .coin { width: 120px; height: 120px; background: #ffcc00; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 60px; border: 8px solid #fff; box-shadow: 0 0 30px rgba(255,204,0,0.5); transition: transform 2s ease-out; }
+  .coin-area { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 200px; perspective: 1000px; }
+  .coin { width: 120px; height: 120px; position: relative; transform-style: preserve-3d; transition: transform 2s ease-out; }
+  .coin-face { position: absolute; width: 100%; height: 100%; border-radius: 50%; backface-visibility: hidden; display: flex; justify-content: center; align-items: center; font-size: 50px; border: 8px solid #fff; box-shadow: 0 0 30px rgba(255,204,0,0.5); }
+  .coin-front { background: #ffcc00; }
+  .coin-back { background: #ff9900; transform: rotateY(180deg); }
 
   /* МЕНЮ */
-  .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; height: 80px; background: #151824; border-top: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-around; align-items: center; z-index: 1000; padding-bottom: env(safe-area-inset-bottom); }
+  .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; height: 80px; background: #101824; border-top: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-around; align-items: center; z-index: 1000; padding-bottom: env(safe-area-inset-bottom); }
   .nav-item { display: flex; flex-direction: column; align-items: center; color: #5a6b7c; font-size: 10px; font-weight: 800; gap: 4px; cursor: pointer; }
   .nav-item.active { color: #00ff88; }
   .nav-icon { font-size: 24px; }
 
   /* МОДАЛКИ */
   .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(5px); }
-  .modal-content { background: #151824; padding: 30px; border-radius: 20px; text-align: center; border: 1px solid #00ff88; box-shadow: 0 0 40px rgba(0,255,136,0.2); max-width: 320px; width: 90%; }
+  .modal-content { background: #15202b; padding: 30px; border-radius: 20px; text-align: center; border: 1px solid #00ff88; box-shadow: 0 0 40px rgba(0,255,136,0.2); max-width: 320px; width: 90%; }
   .modal-content h2 { font-size: 24px; margin-bottom: 10px; color: #00ff88; }
   .modal-content p { font-size: 14px; color: #a0b0c0; margin-bottom: 20px; }
   .modal-input { width: 100%; padding: 15px; background: #000; border: 1px solid #333; border-radius: 12px; color: #fff; font-size: 18px; font-weight: 900; text-align: center; margin-bottom: 20px; outline: none; }
@@ -87,6 +112,11 @@
 </style>
 </head>
 <body>
+
+  <div class="snowflake" style="left: 10%; animation-duration: 3s;">❅</div>
+  <div class="snowflake" style="left: 30%; animation-duration: 4s;">❆</div>
+  <div class="snowflake" style="left: 60%; animation-duration: 2.5s;">❅</div>
+  <div class="snowflake" style="left: 80%; animation-duration: 5s;">❆</div>
 
   <!-- ЭКРАН 1: РУЛЕТКА -->
   <div class="screen active" id="screen-roulette">
@@ -98,9 +128,16 @@
       <button class="deposit-btn" onclick="startDeposit()">Пополнить</button>
     </div>
 
-    <div class="roulette-wrapper">
-      <div class="roulette-pointer-horizontal"></div>
-      <div class="roulette-strip-vert" id="roulette-strip"></div>
+    <div class="roulette-container">
+      <div class="roulette-pointer-top">▼</div>
+      <div class="roulette-wheel" id="roulette-wheel">
+        <!-- Цифры по кругу (упрощенно для CSS) -->
+        <div style="position:absolute; top:10px; left:50%; transform:translateX(-50%); color:#fff; font-weight:900;">0</div>
+        <div style="position:absolute; top:50%; right:10px; transform:translateY(-50%); color:#fff; font-weight:900;">00</div>
+        <div style="position:absolute; bottom:10px; left:50%; transform:translateX(-50%); color:#fff; font-weight:900;">0</div>
+        <div style="position:absolute; top:50%; left:10px; transform:translateY(-50%); color:#fff; font-weight:900;">00</div>
+      </div>
+      <div class="roulette-center" id="roulette-center">?</div>
     </div>
 
     <div class="bet-input-group">
@@ -109,9 +146,9 @@
     </div>
 
     <div class="bet-grid">
-      <div class="bet-btn red" onclick="spin('red', 2)">Красное x2</div>
+      <div class="bet-btn red" onclick="spin('red', 1.5)">Красное x1.5</div>
       <div class="bet-btn black" onclick="spin('black', 2)">Черное x2</div>
-      <div class="bet-btn green" onclick="spin('green', 14)">Зеро x14</div>
+      <div class="bet-btn green" onclick="spin('green', 0.5)">Зеро x0.5</div>
     </div>
   </div>
 
@@ -152,7 +189,10 @@
     <h2 style="text-align:center; margin-bottom:20px;">Coinflip</h2>
     
     <div class="coin-area">
-      <div class="coin" id="coin">🪙</div>
+      <div class="coin" id="coin">
+        <div class="coin-face coin-front">👑</div>
+        <div class="coin-face coin-back">🦅</div>
+      </div>
     </div>
 
     <div class="bet-input-group" style="margin-top: 20px;">
@@ -182,24 +222,14 @@
     </div>
   </div>
 
-  <!-- МОДАЛКА ПОПОЛНЕНИЯ (ШАГ 1: ПОДКЛЮЧЕНИЕ) -->
-  <div class="modal" id="depositStep1">
+  <!-- МОДАЛКА ПОПОЛНЕНИЯ -->
+  <div class="modal" id="depositModal">
     <div class="modal-content">
       <h2>Пополнение</h2>
-      <p>Шаг 1: Подключите ваш кошелек</p>
-      <div id="ton_connect_button" style="margin-bottom: 15px;"></div>
-      <button class="modal-btn cancel" onclick="closeModal('depositStep1')">Отмена</button>
-    </div>
-  </div>
-
-  <!-- МОДАЛКА ПОПОЛНЕНИЯ (ШАГ 2: ВВОД СУММЫ) -->
-  <div class="modal" id="depositStep2">
-    <div class="modal-content">
-      <h2>Пополнение</h2>
-      <p>Шаг 2: Введите сумму (от 0.1 до 5 TON)</p>
+      <p>Введите сумму (от 0.1 до 5 TON)</p>
       <input type="number" class="modal-input" id="depositAmount" value="0.5" step="0.1" min="0.1" max="5">
       <button class="modal-btn" onclick="confirmDeposit()">Оплатить</button>
-      <button class="modal-btn cancel" onclick="closeModal('depositStep2')">Отмена</button>
+      <button class="modal-btn cancel" onclick="closeModal('depositModal')">Отмена</button>
     </div>
   </div>
 
@@ -225,32 +255,21 @@
 
     // ═══ TON CONNECT (ПОПОЛНЕНИЕ) ═══
     const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
-      manifestUrl: 'https://kewsapp.github.io/win-ton/tonconnect-manifest.json' // Обновил ссылку
+      manifestUrl: 'https://kewsapp.github.io/win-ton/tonconnect-manifest.json'
     });
 
     let isConnected = false;
 
     function startDeposit() {
-      document.getElementById('depositStep1').style.display = 'flex';
-      
-      // Если кошелек уже подключен, сразу переходим к шагу 2
-      if (isConnected) {
-        closeModal('depositStep1');
-        document.getElementById('depositStep2').style.display = 'flex';
-      } else {
-        // Иначе открываем окно TonConnect
-        tonConnectUI.openModal();
-      }
+      // Сразу открываем окно подключения (Шаг 1 убран)
+      tonConnectUI.openModal();
     }
 
     tonConnectUI.onStatusChange((wallet) => {
       if (wallet) {
         isConnected = true;
-        // Если мы в процессе пополнения, перекидываем на шаг 2
-        if (document.getElementById('depositStep1').style.display === 'flex') {
-          closeModal('depositStep1');
-          document.getElementById('depositStep2').style.display = 'flex';
-        }
+        // Если подключился, показываем ввод суммы
+        document.getElementById('depositModal').style.display = 'flex';
       } else {
         isConnected = false;
       }
@@ -276,7 +295,7 @@
         
         balance += amount;
         updateBalance();
-        closeModal('depositStep2');
+        closeModal('depositModal');
         
         document.getElementById('winTitle').textContent = 'Успех!';
         document.getElementById('winTitle').style.color = '#00ff88';
@@ -287,19 +306,11 @@
       }
     }
 
-    // ═══ ВЕРТИКАЛЬНАЯ РУЛЕТКА ═══
-    const stripVert = document.getElementById('roulette-strip');
-    const colors = ['red', 'black', 'red', 'black', 'green', 'red', 'black', 'red', 'black'];
+    // ═══ КРУГЛАЯ РУЛЕТКА ═══
+    const wheel = document.getElementById('roulette-wheel');
+    const centerText = document.getElementById('roulette-center');
     let isSpinning = false;
-
-    // Заполняем ленту
-    for(let i=0; i<100; i++) {
-      const c = colors[Math.floor(Math.random() * colors.length)];
-      const div = document.createElement('div');
-      div.className = 'rv-item rv-' + c;
-      div.textContent = c === 'green' ? '0' : '';
-      stripVert.appendChild(div);
-    }
+    let currentRotation = 0;
 
     function spin(betColor, multiplier) {
       if (isSpinning) return;
@@ -312,15 +323,31 @@
       balance -= betAmount;
       updateBalance();
       
-      const winColor = colors[Math.floor(Math.random() * colors.length)];
-      // Смещение: каждый элемент по 50px. Берем случайный индекс в середине ленты
-      const randomIndex = 50 + Math.floor(Math.random() * 20);
-      const offset = randomIndex * 50;
+      // Логика шансов (Зеленый 70%, Красный 40%, Черный 30% - нормализуем до 100%)
+      // 70 + 40 + 30 = 140. Сделаем пропорции: Green 50%, Red 28.5%, Black 21.5%
+      const rand = Math.random() * 100;
+      let winColor = 'green';
+      if (rand > 50 && rand <= 78.5) winColor = 'red';
+      else if (rand > 78.5) winColor = 'black';
+
+      // Углы для остановки (примерно)
+      let targetAngle = 0;
+      if (winColor === 'green') targetAngle = 15; // Сектора зеленого
+      else if (winColor === 'red') targetAngle = 105; // Сектора красного
+      else targetAngle = 195; // Сектора черного
+
+      // Добавляем случайности в пределах сектора
+      targetAngle += Math.random() * 20;
       
-      // Прокручиваем вниз (отрицательное значение, так как это translateY)
-      stripVert.style.transform = `translateY(-${offset}px)`;
+      // Вращаем минимум 5 полных оборотов
+      currentRotation += 360 * 5 + (360 - (currentRotation % 360)) + targetAngle;
+      
+      wheel.style.transform = `rotate(${currentRotation}deg)`;
 
       setTimeout(() => {
+        centerText.textContent = winColor === 'green' ? '0' : (winColor === 'red' ? 'RED' : 'BLK');
+        centerText.style.color = winColor === 'green' ? '#00ff88' : (winColor === 'red' ? '#ff4a4a' : '#fff');
+
         if (betColor === winColor) {
           const winAmount = betAmount * multiplier;
           balance += winAmount;
@@ -331,17 +358,12 @@
         } else {
           document.getElementById('winTitle').textContent = 'Проигрыш';
           document.getElementById('winTitle').style.color = '#ff4a4a';
-          document.getElementById('winText').textContent = 'Повезет в следующий раз';
+          document.getElementById('winText').textContent = `Выпало ${winColor}`;
         }
         document.getElementById('winModal').style.display = 'flex';
         
         setTimeout(() => {
-          stripVert.style.transition = 'none';
-          stripVert.style.transform = 'translateY(0)';
-          setTimeout(() => { 
-            stripVert.style.transition = 'transform 4s cubic-bezier(0.1, 0.7, 0.1, 1)';
-            isSpinning = false; 
-          }, 50);
+          isSpinning = false; 
         }, 2000);
       }, 4000);
     }
@@ -433,7 +455,7 @@
       document.getElementById('winModal').style.display = 'flex';
     }
 
-    // ═══ COINFLIP ═══
+    // ═══ COINFLIP (3D) ═══
     let isCoinFlipping = false;
 
     function playCoinflip(choice) {
@@ -449,7 +471,11 @@
       const result = Math.random() < 0.5 ? 'heads' : 'tails';
       const coin = document.getElementById('coin');
       
-      coin.style.transform = 'rotateY(720deg)';
+      // Вращение
+      const currentRotation = parseInt(coin.style.transform.replace('rotateY(', '').replace('deg)', '')) || 0;
+      const targetRotation = currentRotation + 720 + (result === 'tails' ? 180 : 0);
+      
+      coin.style.transform = `rotateY(${targetRotation}deg)`;
       
       setTimeout(() => {
         if (choice === result) {
@@ -467,15 +493,10 @@
         document.getElementById('winModal').style.display = 'flex';
         
         setTimeout(() => {
-          coin.style.transition = 'none';
-          coin.style.transform = `rotateY(${result === 'tails' ? 180 : 0}deg)`;
-          setTimeout(() => {
-            coin.style.transition = 'transform 2s ease-out';
-            isCoinFlipping = false;
-          }, 50);
+          isCoinFlipping = false;
         }, 2000);
-      }, 1000);
+      }, 2000);
     }
   </script>
 </body>
-  </html>
+</html>
