@@ -629,6 +629,55 @@
     color: var(--neon-green);
   }
 
+  /* --- ХРУПКИЙ ЛЕД (THIN ICE + ВОЕННЫЙ ВЕРТОЛЕТ) --- */
+  .ice-arena {
+    position: relative;
+    width: 100%;
+    height: 255px;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    box-shadow: 0 0 30px rgba(0, 243, 255, 0.16), inset 0 0 28px rgba(0, 0, 0, 0.72);
+    background: linear-gradient(180deg, #040d26 0%, #091f4d 58%, #0d2e6b 100%);
+  }
+  #iceCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  .ice-hud {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .ice-step-pill {
+    background: rgba(5, 9, 20, 0.76);
+    border: 1px solid rgba(0, 243, 255, 0.45);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--neon-cyan);
+  }
+  .ice-pot-pill {
+    background: rgba(5, 9, 20, 0.78);
+    border: 1px solid rgba(57, 255, 20, 0.45);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--neon-green);
+  }
+
   /* --- МЕНЮ --- */
   .nav-bar { 
     position: fixed; bottom: 0; left: 0; width: 100%; height: 82px; 
@@ -643,7 +692,7 @@
     transition: all 0.2s; flex: 1; text-align: center;
   }
   .nav-item.active { color: var(--neon-cyan); transform: translateY(-3px); filter: drop-shadow(0 0 8px var(--neon-cyan)); }
-  .nav-icon { font-size: 22px; }
+  .nav-icon { font-size: 20px; }
 
   /* --- МОДАЛКИ --- */
   .modal { 
@@ -851,6 +900,35 @@
     <button class="tower-play-btn" id="laser-play-btn" onclick="startLaserRound()">Зарядить лазер</button>
   </div>
 
+  <!-- ХРУПКИЙ ЛЕД -->
+  <div class="screen" id="screen-ice">
+    <div class="top-bar">
+      <div class="balance-box">
+        <span class="balance-amount" id="balanceIce">0.00</span>
+        <span class="balance-currency">TON</span>
+      </div>
+      <button class="deposit-btn" onclick="openDeposit()">Пополнить</button>
+    </div>
+
+    <div class="ice-arena">
+      <div class="ice-hud">
+        <div class="ice-step-pill" id="ice-step-label">РЯД 1 / 6 • x1.30</div>
+        <div class="ice-pot-pill" id="ice-pot-label">КУШ: 0.00 TON</div>
+      </div>
+      <canvas id="iceCanvas"></canvas>
+    </div>
+
+    <div class="tower-controls">
+      <div class="bet-input-group" style="margin-bottom: 0;">
+        <input type="number" id="bet-ice" value="0.1" step="0.1" min="0.1" placeholder="0.1">
+        <span>TON</span>
+      </div>
+      <button class="tower-take-btn" id="ice-take-btn" onclick="cashoutIce()" disabled>Забрать</button>
+    </div>
+
+    <button class="tower-play-btn" id="ice-play-btn" onclick="startIceRound()">Выйти на лед</button>
+  </div>
+
   <!-- МЕНЮ -->
   <div class="nav-bar">
     <div class="nav-item active" onclick="switchTab('roulette', this)"><div class="nav-icon">🎲</div>Рулетка</div>
@@ -858,6 +936,7 @@
     <div class="nav-item" onclick="switchTab('tower', this)"><div class="nav-icon">🗼</div>Башня</div>
     <div class="nav-item" onclick="switchTab('hilo', this)"><div class="nav-icon">🃏</div>Б/М</div>
     <div class="nav-item" onclick="switchTab('laser', this)"><div class="nav-icon">🔫</div>Тир</div>
+    <div class="nav-item" onclick="switchTab('ice', this)"><div class="nav-icon">🧊</div>Лед</div>
   </div>
 
   <!-- МОДАЛКА ВЫИГРЫША -->
@@ -900,6 +979,10 @@
     let engineSubOsc = null;
     let engineNoiseGain = null;
     let engineMasterGain = null;
+
+    let heliOsc = null;
+    let heliSubOsc = null;
+    let heliGain = null;
 
     function ensureAudioContext() {
       if (!audioCtx) {
@@ -998,6 +1081,55 @@
         engineMasterGain = null;
       }
       engineNoiseGain = null;
+    }
+
+    function startHelicopterSound() {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      stopHelicopterSound();
+
+      heliGain = ctx.createGain();
+      heliGain.gain.setValueAtTime(0.01, ctx.currentTime);
+      heliGain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.12);
+      heliGain.connect(ctx.destination);
+
+      heliOsc = ctx.createOscillator();
+      heliOsc.type = 'sawtooth';
+      heliOsc.frequency.setValueAtTime(28, ctx.currentTime);
+
+      const chopFilter = ctx.createBiquadFilter();
+      chopFilter.type = 'lowpass';
+      chopFilter.frequency.setValueAtTime(190, ctx.currentTime);
+
+      heliOsc.connect(chopFilter);
+      chopFilter.connect(heliGain);
+      heliOsc.start();
+
+      heliSubOsc = ctx.createOscillator();
+      heliSubOsc.type = 'square';
+      heliSubOsc.frequency.setValueAtTime(14, ctx.currentTime);
+      const subG = ctx.createGain();
+      subG.gain.setValueAtTime(0.45, ctx.currentTime);
+      heliSubOsc.connect(subG);
+      subG.connect(heliGain);
+      heliSubOsc.start();
+    }
+
+    function stopHelicopterSound() {
+      if (heliOsc) {
+        try { heliOsc.stop(); } catch (_) {}
+        try { heliOsc.disconnect(); } catch (_) {}
+        heliOsc = null;
+      }
+      if (heliSubOsc) {
+        try { heliSubOsc.stop(); } catch (_) {}
+        try { heliSubOsc.disconnect(); } catch (_) {}
+        heliSubOsc = null;
+      }
+      if (heliGain) {
+        try { heliGain.disconnect(); } catch (_) {}
+        heliGain = null;
+      }
     }
 
     function playExplosionSound() {
@@ -1159,6 +1291,8 @@
       if (bh) bh.textContent = balance.toFixed(2);
       const bl = document.getElementById('balanceLaser');
       if (bl) bl.textContent = balance.toFixed(2);
+      const bi = document.getElementById('balanceIce');
+      if (bi) bi.textContent = balance.toFixed(2);
     }
     updateBalance();
 
@@ -1187,6 +1321,10 @@
       if (tab === 'laser') {
         resizeLaserCanvas();
         updateLaserHUD();
+      }
+      if (tab === 'ice') {
+        resizeIceCanvas();
+        updateIceHUD();
       }
     }
 
@@ -1381,7 +1519,6 @@
     }
     initFlightBackdrop();
 
-    // Взрывы происходят слегка чаще (~65% раундов), но игрок всегда может забрать куш вовремя
     function rollFlightOutcome() {
       const won = Math.random() < 0.35;
       if (won) {
@@ -1550,16 +1687,13 @@
       document.getElementById('bet-flight').disabled = false;
     }
 
-    // Выбирает высоту для ракеты: либо по курсу самолета (для реалистичного уворота или попадания), либо на другой высоте
     function spawnRocket(isFatal, aimAtPlane) {
       const startX = fWidth + 28;
       let laneY;
 
       if (isFatal) {
-        // Ракета идет на текущую высоту самолета с легким упреждением
         laneY = planeY + (Math.random() - 0.5) * 14;
       } else if (aimAtPlane) {
-        // Обычная ракета летит примерно на высоту самолета, чтобы самолет красиво увернулся
         laneY = planeY + (Math.random() - 0.5) * 18;
       } else {
         laneY = 36 + Math.random() * (fHeight - 72);
@@ -1579,10 +1713,8 @@
       });
     }
 
-    // Оценивает, насколько безопасна выбранная высота `candidateY` относительно летящих ракет
     function scoreAltitudeSafety(candidateY, activeRockets, planeNoseX, planeTailX) {
       let score = 0;
-      // Небольшое предпочтение держаться ближе к центру экрана, чтобы оставался запас хода вверх и вниз
       const centerDist = Math.abs(candidateY - planeBaseY);
       score -= centerDist * 0.08;
 
@@ -1907,18 +2039,15 @@
 
           rocketSpawnTimer -= dt;
           if (rocketSpawnTimer <= 0) {
-            // Чаще пускаем обычные ракеты (в том числе по курсу, чтобы показать красивый уворот)
             const aimAtPlane = Math.random() < 0.65;
             spawnRocket(false, aimAtPlane);
             rocketSpawnTimer = Math.max(0.52, 0.88 - flightTime * 0.032);
           }
 
-          // Фатальная ракета запускается в проигрышных раундах при достижении точки взрыва
           if (!flightWillWin && flightMultiplier >= flightCrashPoint && !rockets.some(r => r.fatal)) {
             spawnRocket(true, true);
           }
 
-          // Плавное уклонение самолета от обычных ракет с выбором самого безопасного коридора
           let desiredY = planeBaseY + Math.sin(flightTime * 2.3) * 7;
           const incomingNormal = rockets.filter(
             r => !r.fatal && r.x > planeTailX - 20 && r.x < planeNoseX + 265
@@ -1955,14 +2084,11 @@
           planePitch = Math.cos(flightTime * 2.5) * 0.03;
         }
 
-        // Движение ракет и проверка столкновения
         for (let i = rockets.length - 1; i >= 0; i--) {
           const r = rockets[i];
           const prevX = r.x;
           r.x += r.vx * dt;
 
-          // Фатальная ракета доводит траекторию до высоты самолета только пока далеко (x > planeNoseX + 55),
-          // чтобы при резком уходе самолета в самый последний момент тот мог чудом проскочить или получить удар
           if (flightState === 'flying' && r.fatal && r.x > planeNoseX + 55) {
             const diffY = planeY - r.y;
             r.y += Math.sign(diffY) * Math.min(Math.abs(diffY), 210 * dt);
@@ -2497,7 +2623,7 @@
       renderHiLoUI();
     }
 
-    // ═══ ЛАЗЕРНЫЙ ТИР (СЛОЖНАЯ ЛОГИКА: УСКОРЕНИЕ, УВОРОТ ЩИТА И ПОПАДАНИЕ ТОЛЬКО В ЯДРО) ═══
+    // ═══ ЛАЗЕРНЫЙ ТИР ═══
     const laserCanvas = document.getElementById('laserCanvas');
     const lCtx = laserCanvas.getContext('2d');
     let lWidth = 340;
@@ -2951,16 +3077,701 @@
       requestAnimationFrame(updateAndDrawLaser);
     }
 
+    // ═══ ХРУПКИЙ ЛЕД (THIN ICE + ЭВАКУАЦИЯ НА ВОЕННОМ ВЕРТОЛЕТЕ) ═══
+    const iceCanvas = document.getElementById('iceCanvas');
+    const iCtx = iceCanvas.getContext('2d');
+    let iWidth = 340;
+    let iHeight = 255;
+
+    const ICE_ROWS = 6;
+    const ICE_COLS = 3;
+    const ICE_MULTS = [1.30, 1.72, 2.30, 3.10, 4.25, 5.85];
+
+    let iceActive = false;
+    let iceLocked = false;
+    let iceBet = 0;
+    let iceCurrentRow = 0;
+    let iceFailedRow = -1;
+    let iceFailedCol = -1;
+    let iceBoard = [];
+    let iceTime = 0;
+    let iceParticles = [];
+
+    let walker = {
+      x: 170,
+      y: 222,
+      targetX: 170,
+      targetY: 222,
+      col: 1,
+      walkPhase: 0,
+      falling: false,
+      vy: 0,
+      climbing: false
+    };
+
+    let heli = {
+      active: false,
+      phase: 'none', // 'approach' | 'hover' | 'lift' | 'depart'
+      x: -120,
+      y: 26,
+      targetX: 170,
+      targetY: 28,
+      ropeLen: 0,
+      targetRopeLen: 150,
+      rotorAngle: 0
+    };
+
+    function getIceTileRect(rowIdx, colIdx) {
+      const leftPad = 42;
+      const rightPad = 14;
+      const topPad = 42;
+      const bottomPad = 18;
+      const availW = iWidth - leftPad - rightPad;
+      const availH = iHeight - topPad - bottomPad;
+      const gapX = 8;
+      const gapY = 5;
+      const tileW = (availW - gapX * (ICE_COLS - 1)) / ICE_COLS;
+      const tileH = (availH - gapY * (ICE_ROWS - 1)) / ICE_ROWS;
+
+      // rowIdx = 0 внизу, rowIdx = ICE_ROWS - 1 вверху
+      const visualRow = (ICE_ROWS - 1) - rowIdx;
+      const x = leftPad + colIdx * (tileW + gapX);
+      const y = topPad + visualRow * (tileH + gapY);
+      return { x, y, w: tileW, h: tileH };
+    }
+
+    function resizeIceCanvas() {
+      const rect = iceCanvas.parentElement.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const dpr = window.devicePixelRatio || 1;
+        iWidth = rect.width;
+        iHeight = rect.height;
+        iceCanvas.width = iWidth * dpr;
+        iceCanvas.height = iHeight * dpr;
+        iCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!iceActive && !walker.climbing && !walker.falling) {
+          const startRect = getIceTileRect(0, walker.col);
+          walker.x = startRect.x + startRect.w * 0.5;
+          walker.y = startRect.y + startRect.h * 0.45;
+          walker.targetX = walker.x;
+          walker.targetY = walker.y;
+        }
+      }
+    }
+
+    function generateIceBoard() {
+      const board = [];
+      for (let r = 0; r < ICE_ROWS; r++) {
+        const safeProb = Math.max(0.47, 0.76 - r * 0.068);
+        const cols = [];
+        for (let c = 0; c < ICE_COLS; c++) {
+          cols.push({
+            safeProb,
+            cracks: Math.random() < 0.45 + r * 0.08,
+            opened: false,
+            broken: false
+          });
+        }
+        board.push(cols);
+      }
+      return board;
+    }
+
+    function updateIceHUD() {
+      const stepEl = document.getElementById('ice-step-label');
+      const potEl = document.getElementById('ice-pot-label');
+      const takeBtn = document.getElementById('ice-take-btn');
+      const playBtn = document.getElementById('ice-play-btn');
+      const betInput = document.getElementById('bet-ice');
+
+      if (!iceActive) {
+        stepEl.textContent = `РЯД 1 / ${ICE_ROWS} • x${ICE_MULTS[0].toFixed(2)}`;
+        potEl.textContent = 'КУШ: 0.00 TON';
+        takeBtn.disabled = true;
+        takeBtn.textContent = 'Забрать';
+        playBtn.disabled = false;
+        playBtn.textContent = 'Выйти на лед';
+        betInput.disabled = false;
+      } else {
+        const shownRow = Math.min(ICE_ROWS, iceCurrentRow + 1);
+        const nextMult = ICE_MULTS[Math.min(iceCurrentRow, ICE_MULTS.length - 1)];
+        const currentPot = iceCurrentRow > 0 ? iceBet * ICE_MULTS[iceCurrentRow - 1] : 0;
+
+        stepEl.textContent = `РЯД ${shownRow} / ${ICE_ROWS} • x${nextMult.toFixed(2)}`;
+        potEl.textContent = `КУШ: ${currentPot.toFixed(2)} TON`;
+        takeBtn.disabled = iceCurrentRow === 0 || iceLocked;
+        takeBtn.textContent = iceCurrentRow > 0 ? `Забрать ${currentPot.toFixed(2)}` : 'Забрать';
+        playBtn.disabled = true;
+        playBtn.textContent = `Переправа: ряд ${shownRow} из ${ICE_ROWS}`;
+        betInput.disabled = true;
+      }
+    }
+
+    function startIceRound() {
+      if (iceActive || iceLocked) return;
+      ensureAudioContext();
+      const betVal = parseFloat(document.getElementById('bet-ice').value.replace(',', '.'));
+      if (isNaN(betVal) || betVal < 0.1) {
+        alert('Минимальная ставка 0.1 TON');
+        return;
+      }
+      if (balance < betVal) {
+        alert('Недостаточно средств');
+        return;
+      }
+
+      balance -= betVal;
+      updateBalance();
+      iceBet = betVal;
+      iceCurrentRow = 0;
+      iceFailedRow = -1;
+      iceFailedCol = -1;
+      iceBoard = generateIceBoard();
+      iceActive = true;
+      iceLocked = false;
+      iceParticles = [];
+
+      walker.col = 1;
+      walker.falling = false;
+      walker.climbing = false;
+      walker.vy = 0;
+      const startRect = getIceTileRect(0, walker.col);
+      walker.x = startRect.x + startRect.w * 0.5;
+      walker.y = startRect.y + startRect.h * 0.45;
+      walker.targetX = walker.x;
+      walker.targetY = walker.y;
+
+      heli.active = false;
+      heli.phase = 'none';
+      heli.ropeLen = 0;
+
+      playStepCrystalSound(0);
+      updateIceHUD();
+    }
+
+    function spawnIceShards(cx, cy, broken) {
+      const cols = broken ? ['#00f3ff', '#bae6fd', '#ff0055', '#ffffff'] : ['#e0f2fe', '#7dd3fc', '#ffffff'];
+      for (let i = 0; i < (broken ? 36 : 14); i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 35 + Math.random() * (broken ? 160 : 75);
+        iceParticles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - (broken ? 35 : 15),
+          life: 1,
+          decay: 1.4 + Math.random() * 0.8,
+          size: 2.5 + Math.random() * 4,
+          color: cols[Math.floor(Math.random() * cols.length)]
+        });
+      }
+    }
+
+    function stepOnIceTile(rowIdx, colIdx) {
+      if (!iceActive || iceLocked || rowIdx !== iceCurrentRow) return;
+      ensureAudioContext();
+      iceLocked = true;
+
+      const tileData = iceBoard[rowIdx][colIdx];
+      const rect = getIceTileRect(rowIdx, colIdx);
+      const centerX = rect.x + rect.w * 0.5;
+      const centerY = rect.y + rect.h * 0.45;
+
+      walker.col = colIdx;
+      walker.targetX = centerX;
+      walker.targetY = centerY;
+      walker.walkPhase += 3.2;
+
+      const safe = Math.random() < tileData.safeProb;
+      tileData.opened = true;
+
+      if (safe) {
+        tileData.broken = false;
+        iceCurrentRow++;
+        playStepCrystalSound(rowIdx);
+        spawnIceShards(centerX, centerY, false);
+        updateIceHUD();
+
+        if (iceCurrentRow >= ICE_ROWS) {
+          const finalWin = iceBet * ICE_MULTS[ICE_ROWS - 1];
+          balance += finalWin;
+          updateBalance();
+          setTimeout(() => {
+            document.getElementById('winTitle').textContent = 'ПЕРЕПРАВА ПРОЙДЕНА!';
+            document.getElementById('winTitle').style.color = 'var(--neon-green)';
+            document.getElementById('winText').innerHTML = `Пройдено рядов: <b>${ICE_ROWS}</b><br>Множитель: <b>x${ICE_MULTS[ICE_ROWS - 1].toFixed(2)}</b><br><br>Выигрыш: <b>${finalWin.toFixed(2)} TON</b>`;
+            document.getElementById('winModal').style.display = 'flex';
+            resetIceRound();
+          }, 520);
+        } else {
+          setTimeout(() => {
+            if (iceActive && !iceLocked) return;
+            if (iceActive) {
+              iceLocked = false;
+              updateIceHUD();
+            }
+          }, 190);
+        }
+      } else {
+        tileData.broken = true;
+        iceFailedRow = rowIdx;
+        iceFailedCol = colIdx;
+        walker.falling = true;
+        walker.vy = 28;
+        playExplosionSound();
+        spawnIceShards(centerX, centerY, true);
+        updateIceHUD();
+
+        setTimeout(() => {
+          document.getElementById('winTitle').textContent = 'ЛЕД ПРОЛОМИЛСЯ!';
+          document.getElementById('winTitle').style.color = 'var(--neon-pink)';
+          document.getElementById('winText').innerHTML = `Провал на <b>${rowIdx + 1}</b> ряду льда<br>Потеряно: <b>${iceBet.toFixed(2)} TON</b>`;
+          document.getElementById('winModal').style.display = 'flex';
+          resetIceRound();
+        }, 760);
+      }
+    }
+
+    function cashoutIce() {
+      if (!iceActive || iceLocked || iceCurrentRow <= 0) return;
+      ensureAudioContext();
+      iceLocked = true;
+
+      const mult = ICE_MULTS[iceCurrentRow - 1];
+      const winAmount = iceBet * mult;
+      balance += winAmount;
+      updateBalance();
+
+      document.getElementById('ice-take-btn').disabled = true;
+      document.getElementById('ice-play-btn').textContent = 'Вертолет идет на эвакуацию...';
+
+      // Быстрый подлет военного вертолета сверху и подъем человечка по тросу
+      heli.active = true;
+      heli.phase = 'approach';
+      heli.x = iWidth + 85;
+      heli.y = 26;
+      heli.targetX = walker.x;
+      heli.targetY = 28;
+      heli.ropeLen = 0;
+      heli.targetRopeLen = Math.max(24, walker.y - 34);
+      startHelicopterSound();
+    }
+
+    function finishIceHelicopterExtraction() {
+      stopHelicopterSound();
+      const mult = ICE_MULTS[Math.max(0, iceCurrentRow - 1)];
+      const winAmount = iceBet * mult;
+
+      document.getElementById('winTitle').textContent = 'ЭВАКУАЦИЯ УСПЕШНА!';
+      document.getElementById('winTitle').style.color = 'var(--neon-green)';
+      document.getElementById('winText').innerHTML = `Пройдено рядов: <b>${iceCurrentRow}</b><br>Множитель: <b>x${mult.toFixed(2)}</b><br><br>Выигрыш: <b>${winAmount.toFixed(2)} TON</b>`;
+      document.getElementById('winModal').style.display = 'flex';
+      resetIceRound();
+    }
+
+    function resetIceRound() {
+      stopHelicopterSound();
+      iceActive = false;
+      iceLocked = false;
+      iceCurrentRow = 0;
+      iceFailedRow = -1;
+      iceFailedCol = -1;
+      iceBoard = [];
+      walker.falling = false;
+      walker.climbing = false;
+      walker.vy = 0;
+      walker.col = 1;
+      heli.active = false;
+      heli.phase = 'none';
+      heli.ropeLen = 0;
+      resizeIceCanvas();
+      updateIceHUD();
+    }
+
+    iceCanvas.addEventListener('pointerdown', (e) => {
+      if (!iceActive || iceLocked) return;
+      const pt = getCanvasCoords(iceCanvas, e.clientX, e.clientY);
+      const targetRow = iceCurrentRow;
+      for (let c = 0; c < ICE_COLS; c++) {
+        const r = getIceTileRect(targetRow, c);
+        if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) {
+          stepOnIceTile(targetRow, c);
+          break;
+        }
+      }
+    });
+
+    function drawIceWalker(ctx, x, y, phase, climbing, falling) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (falling) {
+        ctx.rotate(Math.sin(phase * 4) * 0.35);
+      }
+
+      const armSwing = climbing ? Math.sin(phase * 14) * 5 : Math.sin(phase * 9) * 4;
+      const legSwing = climbing ? Math.cos(phase * 14) * 4 : Math.sin(phase * 9) * 4.5;
+
+      // Ноги
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 2.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-2, 4);
+      ctx.lineTo(-4 - legSwing * 0.5, 11 + legSwing * 0.4);
+      ctx.moveTo(2, 4);
+      ctx.lineTo(4 + legSwing * 0.5, 11 - legSwing * 0.4);
+      ctx.stroke();
+
+      // Куртка
+      ctx.fillStyle = '#ff9f1c';
+      ctx.beginPath();
+      ctx.roundRect(-5, -4, 10, 9, 3);
+      ctx.fill();
+
+      // Руки
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      if (climbing) {
+        ctx.moveTo(-4, -2);
+        ctx.lineTo(-2, -11 + armSwing);
+        ctx.moveTo(4, -2);
+        ctx.lineTo(2, -11 - armSwing);
+      } else {
+        ctx.moveTo(-4, -2);
+        ctx.lineTo(-7, 3 + armSwing * 0.5);
+        ctx.moveTo(4, -2);
+        ctx.lineTo(7, 3 - armSwing * 0.5);
+      }
+      ctx.stroke();
+
+      // Голова и зимняя шапка
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(0, -8, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#00f3ff';
+      ctx.beginPath();
+      ctx.arc(0, -9, 4.1, Math.PI, 0);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawMilitaryHelicopter(ctx, h, time) {
+      if (!h.active) return;
+
+      // Трос от брюха вертолета вниз
+      if (h.ropeLen > 1) {
+        ctx.save();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(h.x, h.y + 9);
+        ctx.lineTo(h.x, h.y + 9 + h.ropeLen);
+        ctx.stroke();
+
+        // Карабин / крюк на конце троса
+        ctx.fillStyle = '#39ff14';
+        ctx.beginPath();
+        ctx.arc(h.x, h.y + 9 + h.ropeLen, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(h.x, h.y);
+      const tilt = h.phase === 'approach' ? 0.08 : (h.phase === 'depart' ? -0.1 : Math.sin(time * 8) * 0.02);
+      ctx.rotate(tilt);
+
+      // Конус прожектора вниз
+      if (h.phase === 'hover' || h.phase === 'lift') {
+        const beamGrad = ctx.createLinearGradient(0, 8, 0, 8 + Math.max(40, h.ropeLen));
+        beamGrad.addColorStop(0, 'rgba(0, 243, 255, 0.24)');
+        beamGrad.addColorStop(1, 'rgba(0, 243, 255, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(-6, 8);
+        ctx.lineTo(6, 8);
+        ctx.lineTo(28, 8 + Math.max(40, h.ropeLen));
+        ctx.lineTo(-28, 8 + Math.max(40, h.ropeLen));
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Хвостовая балка и стабилизатор
+      ctx.fillStyle = '#2d3b2d';
+      ctx.beginPath();
+      ctx.moveTo(14, -2);
+      ctx.lineTo(42, -5);
+      ctx.lineTo(42, 2);
+      ctx.lineTo(14, 3);
+      ctx.closePath();
+      ctx.fill();
+
+      // Хвостовой винт
+      ctx.save();
+      ctx.translate(41, -2);
+      ctx.rotate(h.rotorAngle * 1.8);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-1.5, -8, 3, 16);
+      ctx.restore();
+
+      // Полозья шасси
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-14, 11);
+      ctx.lineTo(12, 11);
+      ctx.moveTo(-8, 6);
+      ctx.lineTo(-10, 11);
+      ctx.moveTo(7, 6);
+      ctx.lineTo(9, 11);
+      ctx.stroke();
+
+      // Корпус военного вертолета
+      ctx.fillStyle = '#364936';
+      ctx.strokeStyle = '#647d64';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 20, 9.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Кабина пилотов
+      ctx.fillStyle = '#00f3ff';
+      ctx.beginPath();
+      ctx.arc(-11, -1, 5.5, Math.PI * 0.6, Math.PI * 1.65);
+      ctx.fill();
+
+      // Опознавательная звезда/маркер
+      ctx.fillStyle = '#ff0055';
+      ctx.beginPath();
+      ctx.arc(3, 1, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Стойка несущего винта и лопасти
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      ctx.lineTo(0, -11);
+      ctx.stroke();
+
+      const bladeSpan = Math.cos(h.rotorAngle) * 28;
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-bladeSpan, -11);
+      ctx.lineTo(bladeSpan, -11);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    let lastIceFrame = performance.now();
+    function updateAndDrawIce(now) {
+      const dt = Math.min((now - lastIceFrame) / 1000, 0.05);
+      lastIceFrame = now;
+
+      if (document.getElementById('screen-ice').classList.contains('active')) {
+        iceTime += dt;
+        iCtx.clearRect(0, 0, iWidth, iHeight);
+
+        // Темная ледяная вода внизу и под проломами
+        const waterGrad = iCtx.createLinearGradient(0, 36, 0, iHeight);
+        waterGrad.addColorStop(0, '#071a3d');
+        waterGrad.addColorStop(1, '#030b1c');
+        iCtx.fillStyle = waterGrad;
+        iCtx.fillRect(0, 0, iWidth, iHeight);
+
+        // Легкая рябь на воде
+        iCtx.strokeStyle = 'rgba(0, 243, 255, 0.09)';
+        iCtx.lineWidth = 1;
+        for (let wy = 48; wy < iHeight; wy += 18) {
+          iCtx.beginPath();
+          iCtx.moveTo(10, wy + Math.sin(iceTime * 2 + wy) * 2);
+          iCtx.lineTo(iWidth - 10, wy + Math.cos(iceTime * 2 + wy) * 2);
+          iCtx.stroke();
+        }
+
+        // Отрисовка рядов ледяных плит
+        for (let r = 0; r < ICE_ROWS; r++) {
+          const isCurrentRow = iceActive && !iceLocked && r === iceCurrentRow;
+          const isClearedRow = r < iceCurrentRow || (!iceActive && iceCurrentRow > 0 && r < iceCurrentRow);
+
+          // Подпись ряда и множителя слева
+          const firstRect = getIceTileRect(r, 0);
+          iCtx.fillStyle = isCurrentRow ? '#00f3ff' : (isClearedRow ? '#39ff14' : '#8a9bb0');
+          iCtx.font = '800 9px Montserrat, sans-serif';
+          iCtx.textAlign = 'right';
+          iCtx.fillText(`x${ICE_MULTS[r].toFixed(1)}`, firstRect.x - 5, firstRect.y + firstRect.h * 0.62);
+
+          for (let c = 0; c < ICE_COLS; c++) {
+            const rect = getIceTileRect(r, c);
+            const cell = iceBoard[r] ? iceBoard[r][c] : null;
+            const isFailedTile = (r === iceFailedRow && c === iceFailedCol);
+
+            if (cell && cell.broken) {
+              // Проломленная полынья
+              iCtx.fillStyle = 'rgba(255, 0, 85, 0.22)';
+              iCtx.strokeStyle = '#ff0055';
+              iCtx.lineWidth = 1.5;
+              iCtx.beginPath();
+              iCtx.roundRect(rect.x, rect.y, rect.w, rect.h, 6);
+              iCtx.fill();
+              iCtx.stroke();
+              continue;
+            }
+
+            const iceGrad = iCtx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + rect.h);
+            if (isFailedTile) {
+              iceGrad.addColorStop(0, 'rgba(255, 0, 85, 0.55)');
+              iceGrad.addColorStop(1, 'rgba(90, 10, 35, 0.85)');
+            } else if (cell && cell.opened) {
+              iceGrad.addColorStop(0, 'rgba(57, 255, 20, 0.34)');
+              iceGrad.addColorStop(1, 'rgba(14, 74, 38, 0.75)');
+            } else if (isCurrentRow) {
+              iceGrad.addColorStop(0, 'rgba(125, 211, 252, 0.52)');
+              iceGrad.addColorStop(1, 'rgba(14, 116, 144, 0.72)');
+            } else {
+              iceGrad.addColorStop(0, 'rgba(186, 230, 253, 0.28)');
+              iceGrad.addColorStop(1, 'rgba(29, 78, 216, 0.42)');
+            }
+
+            iCtx.fillStyle = iceGrad;
+            iCtx.strokeStyle = isCurrentRow ? '#00f3ff' : (isClearedRow ? 'rgba(57, 255, 20, 0.6)' : 'rgba(224, 242, 254, 0.35)');
+            iCtx.lineWidth = isCurrentRow ? 1.8 : 1.1;
+            iCtx.beginPath();
+            iCtx.roundRect(rect.x, rect.y, rect.w, rect.h, 6);
+            iCtx.fill();
+            iCtx.stroke();
+
+            // Визуальные трещины на хрупких плитах
+            if (!cell || !cell.opened) {
+              if (cell && cell.cracks) {
+                iCtx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+                iCtx.lineWidth = 1;
+                iCtx.beginPath();
+                iCtx.moveTo(rect.x + rect.w * 0.25, rect.y + 3);
+                iCtx.lineTo(rect.x + rect.w * 0.48, rect.y + rect.h * 0.55);
+                iCtx.lineTo(rect.x + rect.w * 0.72, rect.y + rect.h - 3);
+                iCtx.stroke();
+              }
+            }
+          }
+        }
+
+        // Обновление координат персонажа и вертолета
+        if (!walker.falling && !walker.climbing) {
+          const dx = walker.targetX - walker.x;
+          const dy = walker.targetY - walker.y;
+          if (Math.hypot(dx, dy) > 0.8) {
+            walker.x += dx * Math.min(1, dt * 13);
+            walker.y += dy * Math.min(1, dt * 13);
+            walker.walkPhase += dt * 14;
+          } else {
+            walker.x = walker.targetX;
+            walker.y = walker.targetY;
+          }
+        } else if (walker.falling) {
+          walker.vy += 150 * dt;
+          walker.y += walker.vy * dt;
+          walker.walkPhase += dt * 10;
+        }
+
+        if (heli.active) {
+          heli.rotorAngle += dt * 28;
+
+          if (heli.phase === 'approach') {
+            // Быстрый подлет вертолета сверху над персонажем
+            const speedX = 460;
+            const dirX = Math.sign(heli.targetX - heli.x);
+            heli.x += dirX * Math.min(Math.abs(heli.targetX - heli.x), speedX * dt);
+            heli.y += (heli.targetY - heli.y) * Math.min(1, dt * 9);
+            if (Math.abs(heli.targetX - heli.x) < 4) {
+              heli.x = heli.targetX;
+              heli.phase = 'hover';
+            }
+          } else if (heli.phase === 'hover') {
+            // Быстрое спускание троса до человечка
+            heli.ropeLen += 420 * dt;
+            if (heli.ropeLen >= heli.targetRopeLen) {
+              heli.ropeLen = heli.targetRopeLen;
+              heli.phase = 'lift';
+              walker.climbing = true;
+            }
+          } else if (heli.phase === 'lift') {
+            // Человечек поднимается по тросу вверх к вертолету
+            const climbSpeed = 145;
+            walker.y -= climbSpeed * dt;
+            walker.walkPhase += dt * 16;
+            const hookY = heli.y + 10;
+            if (walker.y <= hookY) {
+              walker.y = hookY;
+              heli.phase = 'depart';
+            }
+          } else if (heli.phase === 'depart') {
+            // Улет с эвакуированным персонажем
+            heli.x -= 390 * dt;
+            heli.y -= 95 * dt;
+            heli.ropeLen = Math.max(0, heli.ropeLen - 260 * dt);
+            walker.x = heli.x;
+            walker.y = heli.y + 10 + Math.min(8, heli.ropeLen);
+            if (heli.x < -90) {
+              heli.active = false;
+              finishIceHelicopterExtraction();
+            }
+          }
+        }
+
+        // Рисуем человечка (если еще не улетел вместе с вертолетом)
+        if (iceActive || walker.falling || walker.climbing) {
+          drawIceWalker(iCtx, walker.x, walker.y, walker.walkPhase, walker.climbing, walker.falling);
+        }
+
+        // Рисуем военный вертолет и трос поверх сцены
+        if (heli.active) {
+          drawMilitaryHelicopter(iCtx, heli, iceTime);
+        }
+
+        // Осколки льда и брызги
+        for (let i = iceParticles.length - 1; i >= 0; i--) {
+          const p = iceParticles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 190 * dt;
+          p.life -= p.decay * dt;
+          if (p.life <= 0) {
+            iceParticles.splice(i, 1);
+            continue;
+          }
+          iCtx.globalAlpha = Math.max(0, p.life);
+          iCtx.fillStyle = p.color;
+          iCtx.beginPath();
+          iCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          iCtx.fill();
+          iCtx.globalAlpha = 1;
+        }
+      }
+
+      requestAnimationFrame(updateAndDrawIce);
+    }
+
     renderTowerShaft();
     renderHiLoUI();
     updateLaserHUD();
+    updateIceHUD();
 
     window.addEventListener('resize', () => {
       resizeFlightCanvas();
       resizeLaserCanvas();
+      resizeIceCanvas();
     });
     requestAnimationFrame(updateAndDrawFlight);
     requestAnimationFrame(updateAndDrawLaser);
+    requestAnimationFrame(updateAndDrawIce);
   </script>
 </body>
 </html>
