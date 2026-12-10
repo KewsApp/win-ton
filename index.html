@@ -129,7 +129,7 @@
   .bet-input-group { 
     display: flex; align-items: center; background: rgba(255,255,255,0.03); 
     border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; 
-    padding: 4px 18px; margin-bottom: 14px; 
+    padding: 4px 18px; margin-bottom: 12px; 
   }
   .bet-input-group input { 
     background: none; border: none; color: #fff; font-size: 17px; 
@@ -242,10 +242,10 @@
   .tower-shell {
     position: relative;
     width: 100%;
-    height: 315px;
+    height: 295px;
     border-radius: 20px;
     overflow: hidden;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
     border: 1px solid rgba(0, 243, 255, 0.35);
     box-shadow: 0 0 30px rgba(0, 243, 255, 0.16), inset 0 0 28px rgba(0, 0, 0, 0.7);
     background: linear-gradient(180deg, #040b1d 0%, #091d45 55%, #112a5c 100%);
@@ -287,7 +287,7 @@
     display: flex;
     flex-direction: column-reverse;
     justify-content: flex-start;
-    gap: 7px;
+    gap: 6px;
     background:
       repeating-linear-gradient(
         90deg,
@@ -302,7 +302,7 @@
     grid-template-columns: 44px repeat(3, 1fr);
     gap: 7px;
     align-items: stretch;
-    height: 36px;
+    height: 34px;
     border-radius: 10px;
     padding: 3px 6px 3px 4px;
     background: linear-gradient(90deg, rgba(16, 28, 54, 0.72), rgba(10, 18, 36, 0.55));
@@ -404,13 +404,13 @@
     align-items: center;
   }
   .tower-take-btn {
-    padding: 16px 18px;
+    padding: 15px 16px;
     border-radius: 14px;
     border: none;
     background: var(--neon-green);
     color: #000;
     font-weight: 900;
-    font-size: 14px;
+    font-size: 13px;
     text-transform: uppercase;
     cursor: pointer;
     box-shadow: 0 0 22px rgba(57, 255, 20, 0.45);
@@ -422,6 +422,28 @@
     opacity: 0.35;
     cursor: not-allowed;
     box-shadow: none;
+    transform: none;
+  }
+  .tower-play-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 15px;
+    border-radius: 14px;
+    border: none;
+    background: var(--neon-cyan);
+    color: #000;
+    font-weight: 900;
+    font-size: 16px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    box-shadow: 0 0 22px rgba(0, 243, 255, 0.4);
+    transition: all 0.2s;
+  }
+  .tower-play-btn:active { transform: scale(0.97); }
+  .tower-play-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
     transform: none;
   }
 
@@ -567,6 +589,8 @@
       </div>
       <button class="tower-take-btn" id="tower-take-btn" onclick="cashoutTower()" disabled>Забрать</button>
     </div>
+
+    <button class="tower-play-btn" id="tower-play-btn" onclick="startTowerFromButton()">Играть</button>
   </div>
 
   <!-- МЕНЮ -->
@@ -610,7 +634,7 @@
     let isWalletConnected = false;
     let isDepositFlow = false;
 
-    // Сбалансированный плюс дома при умеренных частых успехах игроков
+    // Накопитель прибыли дома (владельца): помогает удерживать плюс
     let houseProfitAccumulator = 0;
 
     // ═══ ЗВУКОВОЙ ДВИЖОК (Web Audio API) ═══
@@ -987,7 +1011,7 @@
     let flightBet = 0;
     let flightMultiplier = 1.00;
     let flightDistance = 0;
-    let flightCrashPoint = 1.85;
+    let flightCrashPoint = 1.65;
     let flightWillWin = false;
     let flightTime = 0;
     let planeBaseY = 115;
@@ -1051,22 +1075,22 @@
     }
     initFlightBackdrop();
 
-    // Проигрыши чуть чаще выигрышей (~42% шанс выигрыша в норме):
-    // игроки всё равно забирают в меру часто, а дом уходит в плюс немного чаще.
+    // Проигрыши чуть чаще выигрышей (~38% шанс долететь выше среднего, ~62% срыв на 1.18x–2.10x),
+    // чтобы баланс нельзя было легко разгонять бесконечно, но и проигрыши не были постоянными.
     function rollFlightOutcome(betAmount) {
-      let winChance = 0.42;
+      let winChance = 0.38;
       if (houseProfitAccumulator < -betAmount * 1.5) {
-        winChance = 0.34;
+        winChance = 0.30;
       } else if (houseProfitAccumulator > betAmount * 4.5) {
-        winChance = 0.47;
+        winChance = 0.44;
       }
 
       const won = Math.random() < winChance;
       if (won) {
-        const target = 1.65 + Math.pow(Math.random(), 1.8) * 3.5;
-        return { won: true, crashPoint: Math.min(10, target) };
+        const target = 1.65 + Math.pow(Math.random(), 1.9) * 3.2;
+        return { won: true, crashPoint: Math.min(8.5, target) };
       } else {
-        const target = 1.22 + Math.random() * 1.2;
+        const target = 1.18 + Math.random() * 0.92;
         return { won: false, crashPoint: target };
       }
     }
@@ -1104,7 +1128,7 @@
       paraGuy.active = false;
       rockets = [];
       particles = [];
-      rocketSpawnTimer = 0.42;
+      rocketSpawnTimer = 0.38;
       planeBaseY = fHeight * 0.52;
       planeY = planeBaseY;
       planeTargetY = planeBaseY;
@@ -1666,14 +1690,16 @@
     let towerFailedFloor = -1;
     let towerPlan = [];
 
+    // Проигрыши немного чаще выигрышей: базовый шанс пройти этаж 68% на 1-м и падает быстрее,
+    // чтобы игроки не могли легко разгонять баланс, но и проигрывали без перебора.
     function generateTowerPlan(betAmount) {
       const plan = [];
       for (let f = 0; f < TOWER_FLOORS; f++) {
-        let baseSafeProb = Math.max(0.46, 0.78 - f * 0.06);
-        if (houseProfitAccumulator < -betAmount * 2.0) {
-          baseSafeProb -= 0.08;
-        } else if (houseProfitAccumulator > betAmount * 4.0) {
-          baseSafeProb += 0.06;
+        let baseSafeProb = Math.max(0.38, 0.68 - f * 0.085);
+        if (houseProfitAccumulator < -betAmount * 1.5) {
+          baseSafeProb -= 0.07;
+        } else if (houseProfitAccumulator > betAmount * 4.5) {
+          baseSafeProb += 0.05;
         }
 
         plan.push({
@@ -1749,13 +1775,16 @@
       const floorLabel = document.getElementById('tower-floor-label');
       const potLabel = document.getElementById('tower-pot-label');
       const takeBtn = document.getElementById('tower-take-btn');
+      const playBtn = document.getElementById('tower-play-btn');
       const betInput = document.getElementById('bet-tower');
 
       if (!towerActive) {
-        floorLabel.textContent = 'ВЫБЕРИТЕ БЛОК ВНИЗУ';
+        floorLabel.textContent = 'НАЖМИТЕ «ИГРАТЬ» ИЛИ БЛОК';
         potLabel.textContent = 'КУШ: 0.00 TON';
         takeBtn.disabled = true;
         takeBtn.textContent = 'Забрать';
+        playBtn.disabled = false;
+        playBtn.textContent = 'Играть';
         betInput.disabled = false;
       } else {
         const shownFloor = Math.min(TOWER_FLOORS, towerCurrentFloor + 1);
@@ -1766,8 +1795,39 @@
         takeBtn.textContent = towerCurrentFloor > 0
           ? `Забрать ${currentPot.toFixed(2)}`
           : 'Забрать';
+        playBtn.disabled = true;
+        playBtn.textContent = `Подъем: этаж ${shownFloor}`;
         betInput.disabled = true;
       }
+    }
+
+    function beginTowerRoundWithBet() {
+      if (towerActive) return true;
+      const betVal = parseFloat(document.getElementById('bet-tower').value.replace(',', '.'));
+      if (isNaN(betVal) || betVal < 0.1) {
+        alert('Минимальная ставка 0.1 TON');
+        return false;
+      }
+      if (balance < betVal) {
+        alert('Недостаточно средств');
+        return false;
+      }
+      balance -= betVal;
+      updateBalance();
+      towerBet = betVal;
+      towerCurrentFloor = 0;
+      towerFailedFloor = -1;
+      towerPlan = generateTowerPlan(betVal);
+      towerActive = true;
+      return true;
+    }
+
+    function startTowerFromButton() {
+      if (towerLocked || towerActive) return;
+      ensureAudioContext();
+      if (!beginTowerRoundWithBet()) return;
+      playStepCrystalSound(0);
+      renderTowerShaft();
     }
 
     function selectTowerBlock(floorIdx, colIdx) {
@@ -1775,22 +1835,7 @@
       ensureAudioContext();
 
       if (!towerActive) {
-        const betVal = parseFloat(document.getElementById('bet-tower').value.replace(',', '.'));
-        if (isNaN(betVal) || betVal < 0.1) {
-          alert('Минимальная ставка 0.1 TON');
-          return;
-        }
-        if (balance < betVal) {
-          alert('Недостаточно средств');
-          return;
-        }
-        balance -= betVal;
-        updateBalance();
-        towerBet = betVal;
-        towerCurrentFloor = 0;
-        towerFailedFloor = -1;
-        towerPlan = generateTowerPlan(betVal);
-        towerActive = true;
+        if (!beginTowerRoundWithBet()) return;
       }
 
       if (floorIdx !== towerCurrentFloor) return;
