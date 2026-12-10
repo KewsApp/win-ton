@@ -1015,7 +1015,7 @@
     let planeY = 115;
     let planeTargetY = 115;
     let planePitch = 0;
-    let dodgeTimer = 0;
+    let dodgeLockTimer = 0;
 
     let paraGuy = {
       active: false,
@@ -1072,14 +1072,14 @@
     }
     initFlightBackdrop();
 
-    // Ровно 34% шанс на выигрыш в самолете
+    // Выигрышей немного меньше проигрышей (~43% комфортных раундов, ~57% срывов на низких/средних иксах)
     function rollFlightOutcome() {
-      const won = Math.random() < 0.34;
+      const won = Math.random() < 0.43;
       if (won) {
-        const target = 1.45 + Math.pow(Math.random(), 2.0) * 2.2;
-        return { won: true, crashPoint: Math.min(5.2, target) };
+        const target = 1.40 + Math.pow(Math.random(), 2.0) * 2.1;
+        return { won: true, crashPoint: Math.min(5.0, target) };
       } else {
-        const target = 1.08 + Math.random() * 0.45;
+        const target = 1.08 + Math.random() * 0.44;
         return { won: false, crashPoint: target };
       }
     }
@@ -1117,12 +1117,12 @@
       paraGuy.active = false;
       rockets = [];
       particles = [];
-      rocketSpawnTimer = 0.32;
+      rocketSpawnTimer = 0.25;
       planeBaseY = fHeight * 0.52;
       planeY = planeBaseY;
       planeTargetY = planeBaseY;
       planePitch = 0;
-      dodgeTimer = 0;
+      dodgeLockTimer = 0;
 
       startPlaneEngineSound();
 
@@ -1225,7 +1225,7 @@
       flightDistance = 0;
       rockets = [];
       paraGuy.active = false;
-      dodgeTimer = 0;
+      dodgeLockTimer = 0;
       planeTargetY = planeBaseY;
       planePitch = 0;
 
@@ -1244,21 +1244,15 @@
 
     function spawnRocket(isFatal) {
       const startX = fWidth + 28;
-      // Обычные ракеты запускаем строго вдали от коридора самолета,
-      // чтобы самолет не летел сквозь них и они не сползали вниз
-      let laneY;
-      if (isFatal) {
-        laneY = planeY;
-      } else {
-        const upperLane = Math.max(22, planeBaseY - 62);
-        const lowerLane = Math.min(fHeight - 22, planeBaseY + 62);
-        laneY = Math.random() < 0.5 ? upperLane : lowerLane;
-      }
+      // Обычные ракеты летят по высоте самолета или рядом, чтобы самолет красиво уворачивался от них
+      const laneY = isFatal
+        ? planeY
+        : (34 + Math.random() * Math.max(40, fHeight - 68));
 
       rockets.push({
         x: startX,
         y: laneY,
-        vx: -(350 + Math.min(flightTime * 22, 220)),
+        vx: -(330 + Math.min(flightTime * 20, 200)),
         fatal: isFatal
       });
     }
@@ -1552,9 +1546,9 @@
 
         if (flightState === 'flying') {
           flightTime += dt;
-          flightMultiplier = Math.pow(Math.E, 0.115 * flightTime);
-          flightDistance += (175 + flightTime * 26) * dt;
-          const currentSpeed = Math.min(1080, Math.round(570 + flightTime * 34));
+          flightMultiplier = Math.pow(Math.E, 0.11 * flightTime);
+          flightDistance += (175 + flightTime * 25) * dt;
+          const currentSpeed = Math.min(1080, Math.round(570 + flightTime * 32));
 
           updatePlaneEngineSound(Math.min(1, flightTime / 12));
 
@@ -1566,19 +1560,49 @@
           rocketSpawnTimer -= dt;
           if (rocketSpawnTimer <= 0) {
             spawnRocket(false);
-            rocketSpawnTimer = Math.max(0.55, 1.0 - flightTime * 0.03);
+            rocketSpawnTimer = Math.max(0.55, 0.95 - flightTime * 0.03);
           }
 
           if (!flightWillWin && flightMultiplier >= flightCrashPoint && !rockets.some(r => r.fatal)) {
             spawnRocket(true);
           }
 
-          // Самолет держит плавный полет без пролета сквозь ракеты
-          planeTargetY = planeBaseY + Math.sin(flightTime * 2.3) * 6;
+          // Уклонение самолета от обычных ракет без сползания самих ракет
+          if (dodgeLockTimer > 0) {
+            dodgeLockTimer -= dt;
+          } else {
+            let nearestThreat = null;
+            let bestDistX = Infinity;
+            for (const r of rockets) {
+              if (!r.fatal && r.x > planeX - 20 && r.x < planeX + 230) {
+                const distX = r.x - planeX;
+                if (Math.abs(r.y - planeY) < 48 && distX < bestDistX) {
+                  bestDistX = distX;
+                  nearestThreat = r;
+                }
+              }
+            }
+
+            if (nearestThreat) {
+              dodgeLockTimer = 0.35;
+              const goUp = nearestThreat.y >= planeY && planeY > 54;
+              const goDown = !goUp && planeY < fHeight - 54;
+              if (goUp) {
+                planeTargetY = Math.max(36, planeY - 54);
+              } else if (goDown) {
+                planeTargetY = Math.min(fHeight - 36, planeY + 54);
+              } else {
+                planeTargetY = nearestThreat.y >= planeY ? 36 : fHeight - 36;
+              }
+            } else {
+              planeTargetY = planeBaseY + Math.sin(flightTime * 2.3) * 7;
+            }
+          }
+
           const prevY = planeY;
-          planeY += (planeTargetY - planeY) * Math.min(1, dt * 12);
+          planeY += (planeTargetY - planeY) * Math.min(1, dt * 15);
           const dy = (planeY - prevY) / Math.max(dt, 0.001);
-          planePitch = Math.max(-0.24, Math.min(0.24, dy * 0.0012));
+          planePitch = Math.max(-0.28, Math.min(0.28, dy * 0.0013));
         } else if (flightState === 'idle' || flightState === 'cashed') {
           flightTime += dt;
           planeY = planeBaseY + Math.sin(flightTime * 2.5) * 6;
@@ -1620,7 +1644,7 @@
         }
 
         if (flightState !== 'crashed') {
-          const speedShown = flightState === 'flying' ? Math.min(1080, 570 + flightTime * 34) : 540;
+          const speedShown = flightState === 'flying' ? Math.min(1080, 570 + flightTime * 32) : 540;
           const hasGuyOnPlane = !paraGuy.active;
           drawReferencePlaneAndGuy(fCtx, planeX, planeY, planePitch, flightTime, speedShown, hasGuyOnPlane);
         }
@@ -1646,7 +1670,7 @@
       requestAnimationFrame(updateAndDrawFlight);
     }
 
-    // ═══ БАШНЯ (TOWER) ═══
+    // ═══ БАШНЯ (TOWER) — НЕ ТРОГАЕМ ПО ЗАПРОСУ ═══
     const TOWER_FLOORS = 6;
     const TOWER_MULTS = [1.32, 1.75, 2.35, 3.20, 4.45, 6.20];
 
@@ -1657,7 +1681,6 @@
     let towerFailedFloor = -1;
     let towerPlan = [];
 
-    // Чуть снизили вероятность проигрыша на каждом этаже (прям маленько)
     function generateTowerPlan() {
       const plan = [];
       for (let f = 0; f < TOWER_FLOORS; f++) {
