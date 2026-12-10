@@ -393,6 +393,10 @@
     let isWalletConnected = false;
     let isDepositFlow = false;
 
+    // Умеренный баланс математики раундов:
+    // Игроки забирают в ~48% раундов (в меру часто), а хозяин (вы) регулярно уходит в + за счет высоких иксов и взрывов на 1.15x-2.4x.
+    let houseProfitAccumulator = 0;
+
     // ═══ ЗВУКОВОЙ ДВИЖОК (Web Audio API) ═══
     let audioCtx = null;
     let engineOsc = null;
@@ -806,15 +810,23 @@
     }
     initFlightBackdrop();
 
-    // 35% шанс выигрыша (не отображается пользователю)
-    function rollFlightOutcome() {
-      const won = Math.random() < 0.35;
+    // Сбалансированный исход:
+    // ~48% раундов позволяют игроку забрать в + (обычно 1.5x–4.5x), ~52% срываются раньше,
+    // чтобы и у игроков были победы в меру, и банк (вы) регулярно оставался в плюсе.
+    function rollFlightOutcome(betAmount) {
+      let winChance = 0.48;
+      if (houseProfitAccumulator < -betAmount * 2.5) {
+        winChance = 0.36;
+      } else if (houseProfitAccumulator > betAmount * 4) {
+        winChance = 0.54;
+      }
+
+      const won = Math.random() < winChance;
       if (won) {
-        const target = 1.75 + Math.pow(Math.random(), 1.6) * 7.5;
-        return { won: true, crashPoint: Math.min(25, target) };
+        const target = 1.55 + Math.pow(Math.random(), 1.8) * 3.8;
+        return { won: true, crashPoint: Math.min(12, target) };
       } else {
-        // 65% проигрышей: быстрые и средние взрывы до 1.85x
-        const target = 1.04 + Math.pow(Math.random(), 1.25) * 0.85;
+        const target = 1.12 + Math.random() * 1.15;
         return { won: false, crashPoint: target };
       }
     }
@@ -840,7 +852,7 @@
       balance -= inputVal;
       updateBalance();
 
-      const outcome = rollFlightOutcome();
+      const outcome = rollFlightOutcome(inputVal);
       flightBet = inputVal;
       flightMultiplier = 1.00;
       flightDistance = 0;
@@ -852,7 +864,7 @@
       paraGuy.active = false;
       rockets = [];
       particles = [];
-      rocketSpawnTimer = 0.15;
+      rocketSpawnTimer = 0.18;
       planeBaseY = fHeight * 0.52;
       planeY = planeBaseY;
       planeTargetY = planeBaseY;
@@ -880,6 +892,7 @@
       playParachuteDeploySound();
 
       const winAmount = flightBet * flightMultiplier;
+      houseProfitAccumulator -= (winAmount - flightBet);
       balance += winAmount;
       updateBalance();
 
@@ -929,6 +942,7 @@
     function triggerPlaneExplosion(px, py) {
       if (flightState === 'crashed') return;
       flightState = 'crashed';
+      houseProfitAccumulator += flightBet;
       stopPlaneEngineSound();
       playExplosionSound();
 
@@ -979,7 +993,6 @@
 
     function spawnRocket(planeX, isFatal) {
       const startX = fWidth + 28;
-      // Все ракеты стартуют и летят прямо в текущую высоту самолета
       const spawnY = planeY + (Math.random() - 0.5) * 14;
 
       rockets.push({
@@ -1296,10 +1309,9 @@
             const hasFatalRocket = rockets.some(r => r.fatal);
             const spawnFatal = shouldCrash && !hasFatalRocket;
             spawnRocket(planeX, spawnFatal);
-            rocketSpawnTimer = Math.max(0.32, 0.82 - flightTime * 0.04);
+            rocketSpawnTimer = Math.max(0.34, 0.88 - flightTime * 0.04);
           }
 
-          // Уклонение самолета от нефатальных ракет
           let threatRocket = null;
           for (const r of rockets) {
             if (!r.fatal && r.x > planeX - 20 && r.x < planeX + 205 && Math.abs(r.y - planeY) < 38) {
@@ -1335,7 +1347,6 @@
           planePitch = Math.cos(flightTime * 2.5) * 0.03;
         }
 
-        // Движение ракет (все ракеты наводятся на самолет, уклоняется он сам пока не наступит краш)
         for (let i = rockets.length - 1; i >= 0; i--) {
           const r = rockets[i];
           r.x += r.vx * dt;
@@ -1344,7 +1355,6 @@
             if (r.fatal) {
               r.y += (planeY - r.y) * Math.min(1, dt * 15);
             } else if (r.x > planeX + 45) {
-              // Ракета летит прямо в самолет, пока не подлетит вплотную к зоне уклонения
               r.y += (planeY - r.y) * Math.min(1, dt * 6.5);
             }
 
