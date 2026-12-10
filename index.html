@@ -393,6 +393,198 @@
     let isWalletConnected = false;
     let isDepositFlow = false;
 
+    // ═══ ЗВУКОВОЙ ДВИЖОК (Web Audio API) ═══
+    let audioCtx = null;
+    let engineOsc = null;
+    let engineSubOsc = null;
+    let engineNoiseGain = null;
+    let engineMasterGain = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function startPlaneEngineSound() {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      stopPlaneEngineSound();
+
+      engineMasterGain = ctx.createGain();
+      engineMasterGain.gain.setValueAtTime(0.001, ctx.currentTime);
+      engineMasterGain.gain.exponentialRampToValueAtTime(0.11, ctx.currentTime + 0.25);
+      engineMasterGain.connect(ctx.destination);
+
+      // Турбинный гул
+      engineOsc = ctx.createOscillator();
+      engineOsc.type = 'sawtooth';
+      engineOsc.frequency.setValueAtTime(88, ctx.currentTime);
+
+      const engineFilter = ctx.createBiquadFilter();
+      engineFilter.type = 'lowpass';
+      engineFilter.frequency.setValueAtTime(260, ctx.currentTime);
+
+      engineOsc.connect(engineFilter);
+      engineFilter.connect(engineMasterGain);
+      engineOsc.start();
+
+      // Низкочастотный рокот
+      engineSubOsc = ctx.createOscillator();
+      engineSubOsc.type = 'triangle';
+      engineSubOsc.frequency.setValueAtTime(46, ctx.currentTime);
+      const subGain = ctx.createGain();
+      subGain.gain.setValueAtTime(0.55, ctx.currentTime);
+      engineSubOsc.connect(subGain);
+      subGain.connect(engineMasterGain);
+      engineSubOsc.start();
+
+      // Шум потока воздуха
+      const bufferSize = ctx.sampleRate * 2;
+      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      const noiseSource = ctx.createBufferSource();
+      noiseSource.buffer = noiseBuffer;
+      noiseSource.loop = true;
+
+      const windFilter = ctx.createBiquadFilter();
+      windFilter.type = 'bandpass';
+      windFilter.frequency.setValueAtTime(520, ctx.currentTime);
+      windFilter.Q.setValueAtTime(0.7, ctx.currentTime);
+
+      engineNoiseGain = ctx.createGain();
+      engineNoiseGain.gain.setValueAtTime(0.22, ctx.currentTime);
+
+      noiseSource.connect(windFilter);
+      windFilter.connect(engineNoiseGain);
+      engineNoiseGain.connect(engineMasterGain);
+      noiseSource.start();
+      engineOsc._noiseSource = noiseSource;
+    }
+
+    function updatePlaneEngineSound(speedNorm) {
+      if (!audioCtx || !engineOsc || !engineMasterGain) return;
+      const now = audioCtx.currentTime;
+      const freq = 86 + speedNorm * 68;
+      engineOsc.frequency.setTargetAtTime(freq, now, 0.08);
+      if (engineSubOsc) {
+        engineSubOsc.frequency.setTargetAtTime(freq * 0.52, now, 0.08);
+      }
+    }
+
+    function stopPlaneEngineSound() {
+      if (engineOsc) {
+        try { engineOsc.stop(); } catch (_) {}
+        try { engineOsc.disconnect(); } catch (_) {}
+        if (engineOsc._noiseSource) {
+          try { engineOsc._noiseSource.stop(); } catch (_) {}
+          try { engineOsc._noiseSource.disconnect(); } catch (_) {}
+        }
+        engineOsc = null;
+      }
+      if (engineSubOsc) {
+        try { engineSubOsc.stop(); } catch (_) {}
+        try { engineSubOsc.disconnect(); } catch (_) {}
+        engineSubOsc = null;
+      }
+      if (engineMasterGain) {
+        try { engineMasterGain.disconnect(); } catch (_) {}
+        engineMasterGain = null;
+      }
+      engineNoiseGain = null;
+    }
+
+    function playExplosionSound() {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      // Мощный шум взрыва с затуханием
+      const duration = 0.85;
+      const bufferSize = Math.floor(ctx.sampleRate * duration);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
+      }
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(750, now);
+      filter.frequency.exponentialRampToValueAtTime(75, now + duration);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.45, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(now);
+
+      // Низкий удар взрыва
+      const boom = ctx.createOscillator();
+      boom.type = 'sine';
+      boom.frequency.setValueAtTime(115, now);
+      boom.frequency.exponentialRampToValueAtTime(28, now + 0.45);
+
+      const boomGain = ctx.createGain();
+      boomGain.gain.setValueAtTime(0.4, now);
+      boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+      boom.connect(boomGain);
+      boomGain.connect(ctx.destination);
+      boom.start(now);
+      boom.stop(now + 0.46);
+    }
+
+    function playParachuteDeploySound() {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      // Хлопок раскрытия купола парашюта
+      const duration = 0.42;
+      const bufferSize = Math.floor(ctx.sampleRate * duration);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        const env = Math.sin(Math.min(1, i / (bufferSize * 0.25)) * Math.PI * 0.5) * Math.pow(1 - i / bufferSize, 1.2);
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const bandpass = ctx.createBiquadFilter();
+      bandpass.type = 'bandpass';
+      bandpass.frequency.setValueAtTime(340, now);
+      bandpass.frequency.exponentialRampToValueAtTime(920, now + 0.14);
+      bandpass.frequency.exponentialRampToValueAtTime(260, now + duration);
+      bandpass.Q.setValueAtTime(1.2, now);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.02, now);
+      gain.gain.linearRampToValueAtTime(0.32, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      noise.connect(bandpass);
+      bandpass.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(now);
+    }
+
     // Снег
     setInterval(() => {
       const s = document.createElement('div');
@@ -412,6 +604,7 @@
     updateBalance();
 
     function startGame() {
+      ensureAudioContext();
       document.getElementById('screen-start').classList.remove('active');
       document.getElementById('screen-roulette').classList.add('active');
     }
@@ -423,6 +616,8 @@
       el.classList.add('active');
       if (tab === 'flight') {
         resizeFlightCanvas();
+      } else {
+        stopPlaneEngineSound();
       }
     }
 
@@ -562,14 +757,12 @@
     let planePitch = 0;
     let dodgeTimer = 0;
 
-    // Парашютист (катапультировавшийся человечек после нажатия "Забрать")
     let paraGuy = {
       active: false,
       x: 0,
       y: 0,
       vx: 0,
-      vy: 0,
-      swing: 0
+      vy: 0
     };
 
     let stars = [];
@@ -623,17 +816,16 @@
     function rollFlightOutcome() {
       const won = Math.random() < 0.45;
       if (won) {
-        // Выигрышный раунд: доходит минимум до ~1.85x, чтобы игрок успел забрать
         const target = 1.85 + Math.pow(Math.random(), 1.6) * 8.5;
         return { won: true, crashPoint: Math.min(25, target) };
       } else {
-        // Проигрышный раунд: взрыв на раннем/среднем иксе
         const target = 1.08 + Math.random() * 1.35;
         return { won: false, crashPoint: target };
       }
     }
 
     function handleFlightAction() {
+      ensureAudioContext();
       if (flightState === 'flying') {
         cashOutFlight();
         return;
@@ -672,6 +864,8 @@
       planePitch = 0;
       dodgeTimer = 0;
 
+      startPlaneEngineSound();
+
       const multEl = document.getElementById('flight-mult');
       multEl.className = 'flight-mult';
       multEl.textContent = '1.00x';
@@ -687,19 +881,20 @@
     function cashOutFlight() {
       if (flightState !== 'flying') return;
       flightState = 'cashed';
+      stopPlaneEngineSound();
+      playParachuteDeploySound();
+
       const winAmount = flightBet * flightMultiplier;
       balance += winAmount;
       updateBalance();
 
-      // Катапультируем человечка с самолета и раскрываем парашют
       const planeX = Math.min(115, fWidth * 0.31);
       paraGuy = {
         active: true,
         x: planeX - 10,
         y: planeY + 12,
         vx: -28,
-        vy: -38,
-        swing: 0
+        vy: -38
       };
 
       const multEl = document.getElementById('flight-mult');
@@ -737,9 +932,13 @@
     }
 
     function triggerPlaneExplosion(px, py) {
+      if (flightState === 'crashed') return;
       flightState = 'crashed';
+      stopPlaneEngineSound();
+      playExplosionSound();
+
       rockets = [];
-      spawnExplosion(px, py, 55, true);
+      spawnExplosion(px, py, 60, true);
 
       const multEl = document.getElementById('flight-mult');
       multEl.className = 'flight-mult crashed';
@@ -760,6 +959,7 @@
     }
 
     function resetFlightRound() {
+      stopPlaneEngineSound();
       flightState = 'idle';
       flightMultiplier = 1.00;
       flightDistance = 0;
@@ -790,14 +990,13 @@
       } else {
         const closeShot = Math.random() < 0.78;
         if (closeShot) {
-          targetY = planeY + (Math.random() - 0.5) * 20;
+          targetY = planeY + (Math.random() - 0.5) * 18;
         } else {
           const offset = (Math.random() < 0.5 ? -1 : 1) * (40 + Math.random() * 42);
           targetY = Math.max(36, Math.min(fHeight - 36, planeY + offset));
         }
       }
 
-      // Ракеты летят в самолет чуть быстрее
       rockets.push({
         x: startX,
         y: targetY + (Math.random() - 0.5) * 10,
@@ -808,7 +1007,6 @@
     }
 
     function drawGuyBody(ctx, flap, legKick) {
-      // Руки
       ctx.strokeStyle = '#ff9f1c';
       ctx.lineWidth = 2.6;
       ctx.lineCap = 'round';
@@ -819,7 +1017,6 @@
       ctx.lineTo(-2, 4);
       ctx.stroke();
 
-      // Ноги в синих джинсах
       ctx.strokeStyle = '#1d4ed8';
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -829,12 +1026,10 @@
       ctx.lineTo(-25, 11 + legKick);
       ctx.stroke();
 
-      // Кроссовки
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(-28, 6 + flap, 3.5, 2.5);
       ctx.fillRect(-27, 10 + legKick, 3.5, 2.5);
 
-      // Оранжевая куртка / тело
       ctx.strokeStyle = '#ff6b00';
       ctx.lineWidth = 4.5;
       ctx.beginPath();
@@ -842,13 +1037,11 @@
       ctx.lineTo(-14, 6 + flap * 0.4);
       ctx.stroke();
 
-      // Рюкзак
       ctx.fillStyle = '#ef4444';
       ctx.beginPath();
       ctx.roundRect(-13, 0 + flap * 0.25, 7, 4.5, 2);
       ctx.fill();
 
-      // Голова в шапке
       ctx.fillStyle = '#ffd166';
       ctx.beginPath();
       ctx.arc(-1, 2, 3.3, 0, Math.PI * 2);
@@ -860,13 +1053,11 @@
       ctx.fill();
     }
 
-    // Бело-синий лайнер с красной полосой и человечком на крыле
     function drawReferencePlaneAndGuy(ctx, cx, cy, pitch, time, speedVal, hasGuyOnPlane) {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(pitch);
 
-      // Реактивный след от двигателя
       const trailGrad = ctx.createLinearGradient(-115, 10, -20, 10);
       trailGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
       trailGrad.addColorStop(1, 'rgba(220, 240, 255, 0.45)');
@@ -879,7 +1070,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Дальнее крыло
       ctx.fillStyle = '#b9c6d8';
       ctx.beginPath();
       ctx.moveTo(-6, -6);
@@ -889,7 +1079,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Синий вертикальный киль
       ctx.fillStyle = '#1565d8';
       ctx.beginPath();
       ctx.moveTo(-48, -3);
@@ -899,7 +1088,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Горизонтальный стабилизатор
       ctx.fillStyle = '#104eb0';
       ctx.beginPath();
       ctx.moveTo(-54, 1);
@@ -908,7 +1096,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Белый фюзеляж
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
       ctx.moveTo(-58, 0);
@@ -920,7 +1107,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Нижняя тень фюзеляжа
       ctx.fillStyle = '#cbd5e1';
       ctx.beginPath();
       ctx.moveTo(-46, 6);
@@ -931,13 +1117,11 @@
       ctx.closePath();
       ctx.fill();
 
-      // Синяя и красная полосы вдоль борта
       ctx.fillStyle = '#1565d8';
       ctx.fillRect(-44, 0.5, 92, 2.3);
       ctx.fillStyle = '#e11d48';
       ctx.fillRect(-44, 2.8, 90, 1.5);
 
-      // Стекло кабины пилотов
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
       ctx.moveTo(48, -6.5);
@@ -947,7 +1131,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Иллюминаторы
       ctx.fillStyle = '#1e293b';
       for (let wx = -32; wx <= 36; wx += 6.5) {
         ctx.beginPath();
@@ -955,7 +1138,6 @@
         ctx.fill();
       }
 
-      // Ближнее крыло и турбина
       ctx.fillStyle = '#94a3b8';
       ctx.beginPath();
       ctx.moveTo(4, 5);
@@ -972,7 +1154,6 @@
       ctx.fillStyle = '#1565d8';
       ctx.fillRect(6, 9.5, 4, 6);
 
-      // Человечек, зацепившийся за крыло
       if (hasGuyOnPlane) {
         const flap = Math.sin(time * (18 + speedVal * 0.02)) * 3.5;
         const legKick = Math.cos(time * (21 + speedVal * 0.02)) * 4;
@@ -992,7 +1173,6 @@
       ctx.translate(guy.x, guy.y);
       ctx.rotate(sway);
 
-      // Купол парашюта
       ctx.fillStyle = '#ff0055';
       ctx.beginPath();
       ctx.arc(0, -28, 17, Math.PI, 0);
@@ -1006,7 +1186,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Стропы парашюта
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
@@ -1018,7 +1197,6 @@
       ctx.lineTo(0, -2);
       ctx.stroke();
 
-      // Человечек под парашютом
       ctx.save();
       ctx.translate(6, 2);
       ctx.rotate(-0.4);
@@ -1121,12 +1299,13 @@
           flightDistance += (165 + flightTime * 24) * dt;
           const currentSpeed = Math.min(1050, Math.round(560 + flightTime * 30));
 
+          updatePlaneEngineSound(Math.min(1, flightTime / 12));
+
           document.getElementById('flight-mult').textContent = flightMultiplier.toFixed(2) + 'x';
           document.getElementById('flight-dist').textContent = `Дальность: ${Math.floor(flightDistance)} км`;
           document.getElementById('flight-speed').textContent = `${currentSpeed} км/ч`;
           document.getElementById('flight-btn').textContent = `Забрать ${(flightBet * flightMultiplier).toFixed(2)} TON`;
 
-          // Ракеты летят чаще и быстрее прямо в сторону самолета
           rocketSpawnTimer -= dt;
           if (rocketSpawnTimer <= 0) {
             const shouldCrash = !flightWillWin && flightMultiplier >= flightCrashPoint * 0.9;
@@ -1172,21 +1351,24 @@
           planePitch = Math.cos(flightTime * 2.5) * 0.03;
         }
 
-        // Движение ракет
+        // Движение ракет и проверка столкновения с самолетом
         for (let i = rockets.length - 1; i >= 0; i--) {
           const r = rockets[i];
           r.x += r.vx * dt;
 
           if (flightState === 'flying') {
             if (r.fatal) {
-              r.y += (planeY - r.y) * Math.min(1, dt * 11.5);
-              if (r.x <= planeX + 28) {
-                triggerPlaneExplosion(planeX + 10, planeY);
-                break;
-              }
+              r.y += (planeY - r.y) * Math.min(1, dt * 12);
             } else {
-              // Обычные ракеты тоже летят в сторону самолета, а он уворачивается
               r.y += (r.targetY - r.y) * Math.min(1, dt * 5);
+            }
+
+            // Реальная проверка попадания любой ракеты в корпус самолета (если не успел увернуться)
+            const hitX = Math.abs((r.x - 14) - planeX) < 34;
+            const hitY = Math.abs(r.y - planeY) < 16;
+            if (hitX && hitY) {
+              triggerPlaneExplosion(planeX + 10, planeY);
+              break;
             }
           }
 
