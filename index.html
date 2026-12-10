@@ -55,7 +55,7 @@
   /* --- ЭКРАНЫ --- */
   .screen { 
     display: none; flex-direction: column; height: 100vh; 
-    padding: 30px 20px 100px; overflow-y: auto; position: relative; z-index: 2; 
+    padding: 30px 16px 100px; overflow-y: auto; position: relative; z-index: 2; 
   }
   .screen.active { display: flex; }
 
@@ -80,7 +80,7 @@
   .main-btn:active { transform: scale(0.95); }
 
   /* --- ВЕРХНЯЯ ПАНЕЛЬ --- */
-  .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
   .balance-box { 
     background: rgba(0, 243, 255, 0.05); border: 1px solid var(--neon-cyan); 
     padding: 8px 16px; border-radius: 12px; display: flex; align-items: center; gap: 8px; 
@@ -129,14 +129,14 @@
   .bet-input-group { 
     display: flex; align-items: center; background: rgba(255,255,255,0.03); 
     border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; 
-    padding: 4px 18px; margin-bottom: 12px; 
+    padding: 4px 16px; margin-bottom: 10px; 
   }
   .bet-input-group input { 
-    background: none; border: none; color: #fff; font-size: 17px; 
-    font-weight: 900; outline: none; width: 100%; padding: 10px 0; 
+    background: none; border: none; color: #fff; font-size: 16px; 
+    font-weight: 900; outline: none; width: 100%; padding: 9px 0; 
     user-select: text; -webkit-user-select: text;
   }
-  .bet-input-group span { color: var(--neon-cyan); font-weight: 900; font-size: 16px; }
+  .bet-input-group span { color: var(--neon-cyan); font-weight: 900; font-size: 15px; }
 
   .bet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .bet-btn { 
@@ -156,7 +156,7 @@
     height: 235px;
     border-radius: 20px;
     overflow: hidden;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
     border: 1px solid rgba(0, 243, 255, 0.35);
     box-shadow: 0 0 30px rgba(0, 243, 255, 0.15), inset 0 0 25px rgba(0, 0, 0, 0.6);
     background: linear-gradient(180deg, #061433 0%, #0d2b68 58%, #1d4ca1 100%);
@@ -447,21 +447,202 @@
     transform: none;
   }
 
+  /* --- БОЛЬШЕ / МЕНЬШЕ (HI-LO) --- */
+  .hilo-stage {
+    position: relative;
+    width: 100%;
+    height: 235px;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    box-shadow: 0 0 30px rgba(0, 243, 255, 0.16), inset 0 0 28px rgba(0, 0, 0, 0.72);
+    background:
+      radial-gradient(circle at 50% 25%, rgba(0, 243, 255, 0.14), transparent 60%),
+      linear-gradient(180deg, #050d24 0%, #091b42 62%, #0e2657 100%);
+    display: flex;
+    flex-direction: column;
+  }
+  .hilo-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 14px;
+    background: rgba(5, 9, 20, 0.65);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.18);
+    font-size: 12px;
+    font-weight: 900;
+  }
+  .hilo-step-badge { color: var(--neon-cyan); }
+  .hilo-pot-badge { color: var(--neon-green); }
+  .hilo-table {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 12px 16px;
+    gap: 14px;
+  }
+  .hilo-card {
+    width: 112px;
+    height: 158px;
+    border-radius: 14px;
+    background: linear-gradient(165deg, #f8fafc 0%, #e2e8f0 100%);
+    color: #0f172a;
+    border: 2px solid #ffffff;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.65), 0 0 18px rgba(0, 243, 255, 0.25);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 9px 11px;
+    position: relative;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .hilo-card.red-suit { color: #e11d48; }
+  .hilo-card.black-suit { color: #0f172a; }
+  .hilo-card.win-flash {
+    box-shadow: 0 0 24px rgba(57, 255, 20, 0.75), 0 10px 20px rgba(0, 0, 0, 0.6);
+    transform: translateY(-4px);
+  }
+  .hilo-card.lose-flash {
+    box-shadow: 0 0 24px rgba(255, 0, 85, 0.8), 0 10px 20px rgba(0, 0, 0, 0.6);
+  }
+  .hilo-corner {
+    font-size: 14px;
+    font-weight: 900;
+    line-height: 1.05;
+  }
+  .hilo-corner.bottom {
+    transform: rotate(180deg);
+    align-self: flex-end;
+  }
+  .hilo-center-suit {
+    font-size: 40px;
+    line-height: 1;
+    text-align: center;
+  }
+  .hilo-side-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 155px;
+  }
+  .hilo-mult-box {
+    background: rgba(5, 9, 20, 0.68);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 8px 10px;
+  }
+  .hilo-mult-title {
+    font-size: 10px;
+    font-weight: 800;
+    color: #8a9bb0;
+    text-transform: uppercase;
+  }
+  .hilo-mult-val {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--neon-cyan);
+    margin-top: 2px;
+  }
+  .hilo-status-text {
+    font-size: 11px;
+    font-weight: 700;
+    color: #cbd5e1;
+    line-height: 1.35;
+  }
+  .hilo-choice-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .hilo-btn {
+    padding: 15px 10px;
+    border-radius: 14px;
+    font-weight: 900;
+    font-size: 14px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+  }
+  .hilo-btn:active { transform: scale(0.96); }
+  .hilo-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+  .hilo-btn.higher {
+    background: rgba(0, 243, 255, 0.14);
+    border-color: var(--neon-cyan);
+    color: var(--neon-cyan);
+    box-shadow: 0 0 16px rgba(0, 243, 255, 0.25);
+  }
+  .hilo-btn.lower {
+    background: rgba(255, 0, 85, 0.14);
+    border-color: var(--neon-pink);
+    color: var(--neon-pink);
+    box-shadow: 0 0 16px rgba(255, 0, 85, 0.25);
+  }
+
+  /* --- ЛАЗЕРНЫЙ ТИР (LASER RANGE) --- */
+  .laser-arena {
+    position: relative;
+    width: 100%;
+    height: 235px;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    box-shadow: 0 0 30px rgba(0, 243, 255, 0.16), inset 0 0 28px rgba(0, 0, 0, 0.75);
+    background: linear-gradient(180deg, #040917 0%, #091736 65%, #0c214a 100%);
+  }
+  #laserCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+  .laser-hud {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .laser-mult {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 14px var(--neon-cyan);
+  }
+  .laser-pot {
+    background: rgba(5, 9, 20, 0.75);
+    border: 1px solid rgba(57, 255, 20, 0.45);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--neon-green);
+  }
+
   /* --- МЕНЮ --- */
   .nav-bar { 
-    position: fixed; bottom: 0; left: 0; width: 100%; height: 85px; 
-    background: rgba(5, 9, 20, 0.95); backdrop-filter: blur(15px);
-    border-top: 1px solid rgba(255,255,255,0.05); display: flex; 
+    position: fixed; bottom: 0; left: 0; width: 100%; height: 82px; 
+    background: rgba(5, 9, 20, 0.96); backdrop-filter: blur(15px);
+    border-top: 1px solid rgba(255,255,255,0.06); display: flex; 
     justify-content: space-around; align-items: center; z-index: 1000; 
     padding-bottom: env(safe-area-inset-bottom); 
   }
   .nav-item { 
     display: flex; flex-direction: column; align-items: center; 
-    color: #5a6b7c; font-size: 10px; font-weight: 800; gap: 6px; cursor: pointer; 
-    transition: all 0.2s;
+    color: #5a6b7c; font-size: 9px; font-weight: 800; gap: 5px; cursor: pointer; 
+    transition: all 0.2s; flex: 1; text-align: center;
   }
   .nav-item.active { color: var(--neon-cyan); transform: translateY(-3px); filter: drop-shadow(0 0 8px var(--neon-cyan)); }
-  .nav-icon { font-size: 26px; }
+  .nav-icon { font-size: 22px; }
 
   /* --- МОДАЛКИ --- */
   .modal { 
@@ -593,11 +774,89 @@
     <button class="tower-play-btn" id="tower-play-btn" onclick="startTowerFromButton()">Играть</button>
   </div>
 
+  <!-- БОЛЬШЕ / МЕНЬШЕ -->
+  <div class="screen" id="screen-hilo">
+    <div class="top-bar">
+      <div class="balance-box">
+        <span class="balance-amount" id="balanceHilo">0.00</span>
+        <span class="balance-currency">TON</span>
+      </div>
+      <button class="deposit-btn" onclick="openDeposit()">Пополнить</button>
+    </div>
+
+    <div class="hilo-stage">
+      <div class="hilo-topbar">
+        <span class="hilo-step-badge" id="hilo-step-label">РАУНД НЕ НАЧАТ</span>
+        <span class="hilo-pot-badge" id="hilo-pot-label">КУШ: 0.00 TON</span>
+      </div>
+      <div class="hilo-table">
+        <div class="hilo-card" id="hilo-current-card">
+          <div class="hilo-corner" id="hilo-top-left">A♠</div>
+          <div class="hilo-center-suit" id="hilo-center-suit">♠</div>
+          <div class="hilo-corner bottom" id="hilo-bot-right">A♠</div>
+        </div>
+        <div class="hilo-side-info">
+          <div class="hilo-mult-box">
+            <div class="hilo-mult-title">Множитель</div>
+            <div class="hilo-mult-val" id="hilo-mult-val">x1.00</div>
+          </div>
+          <div class="hilo-status-text" id="hilo-status">Сделайте ставку и нажмите «Начать»</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hilo-choice-grid">
+      <button class="hilo-btn higher" id="hilo-higher-btn" onclick="guessHiLo('higher')" disabled>▲ Больше</button>
+      <button class="hilo-btn lower" id="hilo-lower-btn" onclick="guessHiLo('lower')" disabled>▼ Меньше</button>
+    </div>
+
+    <div class="tower-controls">
+      <div class="bet-input-group" style="margin-bottom: 0;">
+        <input type="number" id="bet-hilo" value="0.1" step="0.1" min="0.1" placeholder="0.1">
+        <span>TON</span>
+      </div>
+      <button class="tower-take-btn" id="hilo-take-btn" onclick="cashoutHiLo()" disabled>Забрать</button>
+    </div>
+
+    <button class="tower-play-btn" id="hilo-play-btn" onclick="startHiLoRound()">Начать</button>
+  </div>
+
+  <!-- ЛАЗЕРНЫЙ ТИР -->
+  <div class="screen" id="screen-laser">
+    <div class="top-bar">
+      <div class="balance-box">
+        <span class="balance-amount" id="balanceLaser">0.00</span>
+        <span class="balance-currency">TON</span>
+      </div>
+      <button class="deposit-btn" onclick="openDeposit()">Пополнить</button>
+    </div>
+
+    <div class="laser-arena">
+      <div class="laser-hud">
+        <div class="laser-mult" id="laser-mult">x1.00</div>
+        <div class="laser-pot" id="laser-pot">КУШ: 0.00 TON</div>
+      </div>
+      <canvas id="laserCanvas"></canvas>
+    </div>
+
+    <div class="tower-controls">
+      <div class="bet-input-group" style="margin-bottom: 0;">
+        <input type="number" id="bet-laser" value="0.1" step="0.1" min="0.1" placeholder="0.1">
+        <span>TON</span>
+      </div>
+      <button class="tower-take-btn" id="laser-take-btn" onclick="cashoutLaser()" disabled>Забрать</button>
+    </div>
+
+    <button class="tower-play-btn" id="laser-play-btn" onclick="startLaserRound()">Зарядить лазер</button>
+  </div>
+
   <!-- МЕНЮ -->
   <div class="nav-bar">
     <div class="nav-item active" onclick="switchTab('roulette', this)"><div class="nav-icon">🎲</div>Рулетка</div>
     <div class="nav-item" onclick="switchTab('flight', this)"><div class="nav-icon">✈️</div>Полет</div>
     <div class="nav-item" onclick="switchTab('tower', this)"><div class="nav-icon">🗼</div>Башня</div>
+    <div class="nav-item" onclick="switchTab('hilo', this)"><div class="nav-icon">🃏</div>Б/М</div>
+    <div class="nav-item" onclick="switchTab('laser', this)"><div class="nav-icon">🔫</div>Тир</div>
   </div>
 
   <!-- МОДАЛКА ВЫИГРЫША -->
@@ -840,6 +1099,44 @@
       osc.stop(now + 0.15);
     }
 
+    function playLaserBeamSound(hit) {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(hit ? 980 : 620, now);
+      osc.frequency.exponentialRampToValueAtTime(hit ? 1480 : 190, now + 0.13);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    }
+
+    function playCardFlipSound() {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(580, now + 0.07);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    }
+
     // Снег
     setInterval(() => {
       const s = document.createElement('div');
@@ -857,6 +1154,10 @@
       if (b3) b3.textContent = balance.toFixed(2);
       const bt = document.getElementById('balanceTower');
       if (bt) bt.textContent = balance.toFixed(2);
+      const bh = document.getElementById('balanceHilo');
+      if (bh) bh.textContent = balance.toFixed(2);
+      const bl = document.getElementById('balanceLaser');
+      if (bl) bl.textContent = balance.toFixed(2);
     }
     updateBalance();
 
@@ -878,6 +1179,13 @@
       }
       if (tab === 'tower') {
         renderTowerShaft();
+      }
+      if (tab === 'hilo') {
+        renderHiLoUI();
+      }
+      if (tab === 'laser') {
+        resizeLaserCanvas();
+        updateLaserHUD();
       }
     }
 
@@ -998,7 +1306,7 @@
       }, 5000);
     }
 
-    // ═══ ПОЛЕТ ═══
+    // ═══ ПОЛЕТ (СТРОГАЯ ФИЗИКА БЕЗ ПРОЛЕТА СКВОЗЬ РАКЕТЫ) ═══
     const flightCanvas = document.getElementById('flightCanvas');
     const fCtx = flightCanvas.getContext('2d');
     let fWidth = 340;
@@ -1072,7 +1380,6 @@
     }
     initFlightBackdrop();
 
-    // Выигрышей немного меньше проигрышей (~43% комфортных раундов, ~57% срывов на низких/средних иксах)
     function rollFlightOutcome() {
       const won = Math.random() < 0.43;
       if (won) {
@@ -1244,15 +1551,22 @@
 
     function spawnRocket(isFatal) {
       const startX = fWidth + 28;
-      // Обычные ракеты летят по высоте самолета или рядом, чтобы самолет красиво уворачивался от них
-      const laneY = isFatal
-        ? planeY
-        : (34 + Math.random() * Math.max(40, fHeight - 68));
+      // Обычные ракеты не запускаем на той же линии в момент спавна:
+      // самолет сам уходит в сторону до их подхода.
+      let laneY;
+      if (isFatal) {
+        laneY = planeY;
+      } else {
+        const candidates = [38, fHeight * 0.52, fHeight - 38].filter(y => Math.abs(y - planeY) > 22);
+        laneY = candidates.length > 0
+          ? candidates[Math.floor(Math.random() * candidates.length)]
+          : (planeY < fHeight * 0.5 ? fHeight - 38 : 38);
+      }
 
       rockets.push({
         x: startX,
         y: laneY,
-        vx: -(330 + Math.min(flightTime * 20, 200)),
+        vx: -(340 + Math.min(flightTime * 20, 200)),
         fatal: isFatal
       });
     }
@@ -1543,6 +1857,8 @@
         }
 
         const planeX = Math.min(115, fWidth * 0.31);
+        const planeNoseX = planeX + 68;
+        const planeTailX = planeX - 56;
 
         if (flightState === 'flying') {
           flightTime += dt;
@@ -1560,23 +1876,23 @@
           rocketSpawnTimer -= dt;
           if (rocketSpawnTimer <= 0) {
             spawnRocket(false);
-            rocketSpawnTimer = Math.max(0.55, 0.95 - flightTime * 0.03);
+            rocketSpawnTimer = Math.max(0.58, 0.98 - flightTime * 0.03);
           }
 
           if (!flightWillWin && flightMultiplier >= flightCrashPoint && !rockets.some(r => r.fatal)) {
             spawnRocket(true);
           }
 
-          // Уклонение самолета от обычных ракет без сползания самих ракет
+          // Уклонение: самолет перестраивается заранее, чтобы НЕ пересекать траекторию обычных ракет
           if (dodgeLockTimer > 0) {
             dodgeLockTimer -= dt;
           } else {
             let nearestThreat = null;
             let bestDistX = Infinity;
             for (const r of rockets) {
-              if (!r.fatal && r.x > planeX - 20 && r.x < planeX + 230) {
-                const distX = r.x - planeX;
-                if (Math.abs(r.y - planeY) < 48 && distX < bestDistX) {
+              if (!r.fatal && r.x > planeNoseX && r.x < planeNoseX + 220) {
+                const distX = r.x - planeNoseX;
+                if (Math.abs(r.y - planeY) < 42 && distX < bestDistX) {
                   bestDistX = distX;
                   nearestThreat = r;
                 }
@@ -1585,22 +1901,22 @@
 
             if (nearestThreat) {
               dodgeLockTimer = 0.35;
-              const goUp = nearestThreat.y >= planeY && planeY > 54;
-              const goDown = !goUp && planeY < fHeight - 54;
+              const goUp = nearestThreat.y >= planeY && planeY > 56;
+              const goDown = !goUp && planeY < fHeight - 56;
               if (goUp) {
-                planeTargetY = Math.max(36, planeY - 54);
+                planeTargetY = Math.max(36, planeY - 56);
               } else if (goDown) {
-                planeTargetY = Math.min(fHeight - 36, planeY + 54);
+                planeTargetY = Math.min(fHeight - 36, planeY + 56);
               } else {
                 planeTargetY = nearestThreat.y >= planeY ? 36 : fHeight - 36;
               }
             } else {
-              planeTargetY = planeBaseY + Math.sin(flightTime * 2.3) * 7;
+              planeTargetY = planeBaseY + Math.sin(flightTime * 2.3) * 6;
             }
           }
 
           const prevY = planeY;
-          planeY += (planeTargetY - planeY) * Math.min(1, dt * 15);
+          planeY += (planeTargetY - planeY) * Math.min(1, dt * 16);
           const dy = (planeY - prevY) / Math.max(dt, 0.001);
           planePitch = Math.max(-0.28, Math.min(0.28, dy * 0.0013));
         } else if (flightState === 'idle' || flightState === 'cashed') {
@@ -1609,25 +1925,36 @@
           planePitch = Math.cos(flightTime * 2.5) * 0.03;
         }
 
+        // Обновляем ракеты и проверяем реальное касание корпуса самолета
         for (let i = rockets.length - 1; i >= 0; i--) {
           const r = rockets[i];
           const prevX = r.x;
           r.x += r.vx * dt;
 
           if (flightState === 'flying' && r.fatal) {
-            r.y += (planeY - r.y) * Math.min(1, dt * 20);
-            const crossedX = (prevX >= planeX + 24 && r.x - 14 <= planeX + 24) ||
-              Math.abs((r.x - 14) - planeX) < 34;
-            const hitY = Math.abs(r.y - planeY) < 18;
-            if (crossedX && hitY) {
-              triggerPlaneExplosion(planeX + 10, planeY);
-              break;
-            }
+            r.y += (planeY - r.y) * Math.min(1, dt * 22);
+          }
+
+          const rocketTipX = r.x - 20;
+          const rocketTailX = r.x + 14;
+          const prevTipX = prevX - 20;
+          const prevTailX = prevX + 14;
+
+          const overlapsX =
+            (rocketTipX <= planeNoseX && rocketTailX >= planeTailX) ||
+            (prevTipX > planeNoseX && rocketTipX <= planeNoseX);
+
+          const overlapsY = Math.abs(r.y - planeY) < 16;
+
+          if (flightState === 'flying' && overlapsX && overlapsY) {
+            // Если самолет задел обычную ракету (редкий крайний случай), он тоже взрывается, а не пролетает сквозь нее
+            triggerPlaneExplosion(Math.max(planeTailX + 10, Math.min(planeNoseX, rocketTipX)), r.y);
+            break;
           }
 
           drawRocket(fCtx, r, flightTime);
 
-          if (r.x < -50) {
+          if (r.x < -55) {
             rockets.splice(i, 1);
           }
         }
@@ -1670,14 +1997,14 @@
       requestAnimationFrame(updateAndDrawFlight);
     }
 
-    // ═══ БАШНЯ (TOWER) — НЕ ТРОГАЕМ ПО ЗАПРОСУ ═══
+    // ═══ БАШНЯ (TOWER) ═══
     const TOWER_FLOORS = 6;
     const TOWER_MULTS = [1.32, 1.75, 2.35, 3.20, 4.45, 6.20];
 
     let towerActive = false;
     let towerLocked = false;
     let towerBet = 0;
-    let towerCurrentFloor = 0; // 0..5
+    let towerCurrentFloor = 0;
     let towerFailedFloor = -1;
     let towerPlan = [];
 
@@ -1900,10 +2227,593 @@
       renderTowerShaft();
     }
 
-    renderTowerShaft();
+    // ═══ БОЛЬШЕ / МЕНЬШЕ (HI-LO) ═══
+    const HILO_RANKS = [
+      { label: '2', val: 2 }, { label: '3', val: 3 }, { label: '4', val: 4 },
+      { label: '5', val: 5 }, { label: '6', val: 6 }, { label: '7', val: 7 },
+      { label: '8', val: 8 }, { label: '9', val: 9 }, { label: '10', val: 10 },
+      { label: 'J', val: 11 }, { label: 'Q', val: 12 }, { label: 'K', val: 13 },
+      { label: 'A', val: 14 }
+    ];
+    const HILO_SUITS = [
+      { sym: '♠', red: false },
+      { sym: '♣', red: false },
+      { sym: '♥', red: true },
+      { sym: '♦', red: true }
+    ];
+    const HILO_MULTS = [1.28, 1.66, 2.18, 2.90, 3.90, 5.30];
 
-    window.addEventListener('resize', resizeFlightCanvas);
+    let hiloActive = false;
+    let hiloLocked = false;
+    let hiloBet = 0;
+    let hiloStep = 0;
+    let hiloCard = { label: 'A', val: 14, sym: '♠', red: false };
+    let hiloFlash = '';
+
+    function drawRandomCard(avoidSameVal) {
+      let rank = HILO_RANKS[Math.floor(Math.random() * HILO_RANKS.length)];
+      if (avoidSameVal && rank.val === hiloCard.val) {
+        const idx = HILO_RANKS.findIndex(r => r.val === rank.val);
+        const shift = Math.random() < 0.5 ? -1 : 1;
+        rank = HILO_RANKS[(idx + shift + HILO_RANKS.length) % HILO_RANKS.length];
+      }
+      const suit = HILO_SUITS[Math.floor(Math.random() * HILO_SUITS.length)];
+      return { label: rank.label, val: rank.val, sym: suit.sym, red: suit.red };
+    }
+
+    function renderHiLoUI() {
+      const cardEl = document.getElementById('hilo-current-card');
+      const tl = document.getElementById('hilo-top-left');
+      const cs = document.getElementById('hilo-center-suit');
+      const br = document.getElementById('hilo-bot-right');
+      const stepEl = document.getElementById('hilo-step-label');
+      const potEl = document.getElementById('hilo-pot-label');
+      const multEl = document.getElementById('hilo-mult-val');
+      const statusEl = document.getElementById('hilo-status');
+      const higherBtn = document.getElementById('hilo-higher-btn');
+      const lowerBtn = document.getElementById('hilo-lower-btn');
+      const takeBtn = document.getElementById('hilo-take-btn');
+      const playBtn = document.getElementById('hilo-play-btn');
+      const betInput = document.getElementById('bet-hilo');
+
+      cardEl.className = 'hilo-card ' + (hiloCard.red ? 'red-suit' : 'black-suit');
+      if (hiloFlash === 'win') cardEl.classList.add('win-flash');
+      if (hiloFlash === 'lose') cardEl.classList.add('lose-flash');
+
+      const code = `${hiloCard.label}${hiloCard.sym}`;
+      tl.textContent = code;
+      cs.textContent = hiloCard.sym;
+      br.textContent = code;
+
+      if (!hiloActive) {
+        stepEl.textContent = 'РАУНД НЕ НАЧАТ';
+        potEl.textContent = 'КУШ: 0.00 TON';
+        multEl.textContent = 'x1.00';
+        statusEl.textContent = 'Выберите «Больше» или «Меньше» для следующей карты';
+        higherBtn.disabled = true;
+        lowerBtn.disabled = true;
+        takeBtn.disabled = true;
+        takeBtn.textContent = 'Забрать';
+        playBtn.disabled = false;
+        playBtn.textContent = 'Начать';
+        betInput.disabled = false;
+      } else {
+        const currentMult = hiloStep > 0 ? HILO_MULTS[Math.min(hiloStep - 1, HILO_MULTS.length - 1)] : 1.00;
+        const nextMult = HILO_MULTS[Math.min(hiloStep, HILO_MULTS.length - 1)];
+        const pot = hiloStep > 0 ? hiloBet * currentMult : 0;
+
+        stepEl.textContent = `ХОД ${hiloStep + 1} / ${HILO_MULTS.length}`;
+        potEl.textContent = `КУШ: ${pot.toFixed(2)} TON`;
+        multEl.textContent = `x${nextMult.toFixed(2)}`;
+        statusEl.textContent = hiloStep > 0
+          ? `Текущий множитель x${currentMult.toFixed(2)}. Можно рискнуть или забрать.`
+          : `Открыта карта ${code}. Угадайте следующую карту.`;
+
+        higherBtn.disabled = hiloLocked;
+        lowerBtn.disabled = hiloLocked;
+        takeBtn.disabled = hiloStep === 0 || hiloLocked;
+        takeBtn.textContent = hiloStep > 0 ? `Забрать ${pot.toFixed(2)}` : 'Забрать';
+        playBtn.disabled = true;
+        playBtn.textContent = `Идет ход ${hiloStep + 1}`;
+        betInput.disabled = true;
+      }
+    }
+
+    function startHiLoRound() {
+      if (hiloActive || hiloLocked) return;
+      ensureAudioContext();
+      const betVal = parseFloat(document.getElementById('bet-hilo').value.replace(',', '.'));
+      if (isNaN(betVal) || betVal < 0.1) {
+        alert('Минимальная ставка 0.1 TON');
+        return;
+      }
+      if (balance < betVal) {
+        alert('Недостаточно средств');
+        return;
+      }
+
+      balance -= betVal;
+      updateBalance();
+      hiloBet = betVal;
+      hiloStep = 0;
+      hiloActive = true;
+      hiloLocked = false;
+      hiloFlash = '';
+      hiloCard = drawRandomCard(false);
+      playCardFlipSound();
+      renderHiLoUI();
+    }
+
+    function guessHiLo(direction) {
+      if (!hiloActive || hiloLocked) return;
+      ensureAudioContext();
+      hiloLocked = true;
+      playCardFlipSound();
+
+      const stepSafeProb = Math.max(0.47, 0.75 - hiloStep * 0.065);
+      const isWin = Math.random() < stepSafeProb;
+
+      let nextCard = drawRandomCard(true);
+      if (isWin) {
+        if (direction === 'higher' && nextCard.val <= hiloCard.val) {
+          const higherPool = HILO_RANKS.filter(r => r.val > hiloCard.val);
+          if (higherPool.length > 0) {
+            const pick = higherPool[Math.floor(Math.random() * higherPool.length)];
+            const suit = HILO_SUITS[Math.floor(Math.random() * HILO_SUITS.length)];
+            nextCard = { label: pick.label, val: pick.val, sym: suit.sym, red: suit.red };
+          } else {
+            const lowerPool = HILO_RANKS.filter(r => r.val < hiloCard.val);
+            const pick = lowerPool[Math.floor(Math.random() * lowerPool.length)];
+            const suit = HILO_SUITS[Math.floor(Math.random() * HILO_SUITS.length)];
+            nextCard = { label: pick.label, val: pick.val, sym: suit.sym, red: suit.red };
+          }
+        } else if (direction === 'lower' && nextCard.val >= hiloCard.val) {
+          const lowerPool = HILO_RANKS.filter(r => r.val < hiloCard.val);
+          if (lowerPool.length > 0) {
+            const pick = lowerPool[Math.floor(Math.random() * lowerPool.length)];
+            const suit = HILO_SUITS[Math.floor(Math.random() * HILO_SUITS.length)];
+            nextCard = { label: pick.label, val: pick.val, sym: suit.sym, red: suit.red };
+          } else {
+            const higherPool = HILO_RANKS.filter(r => r.val > hiloCard.val);
+            const pick = higherPool[Math.floor(Math.random() * higherPool.length)];
+            const suit = HILO_SUITS[Math.floor(Math.random() * HILO_SUITS.length)];
+            nextCard = { label: pick.label, val: pick.val, sym: suit.sym, red: suit.red };
+          }
+        }
+      } else {
+        if (direction === 'higher' && nextCard.val > hiloCard.val) {
+          const lowerPool = HILO_RANKS.filter(r => r.val <= hiloCard.val);
+          if (lowerPool.length > 0) {
+            const pick = lowerPool[Math.floor(Math.random() * lowerPool.length)];
+            const suit = HILO_SUITS[Math.floor(Math.random() * HILO_SUITS.length)];
+            nextCard = { label: pick.label, val: pick.val, sym: suit.sym, red: suit.red };
+          }
+        } else if (direction === 'lower' && nextCard.val < hiloCard.val) {
+          const higherPool = HILO_RANKS.filter(r => r.val >= hiloCard.val);
+          if (higherPool.length > 0) {
+            const pick = higherPool[Math.floor(Math.random() * higherPool.length)];
+            const suit = HILO_SUITS[Math.floor(Math.random() * HILO_SUITS.length)];
+            nextCard = { label: pick.label, val: pick.val, sym: suit.sym, red: suit.red };
+          }
+        }
+      }
+
+      hiloCard = nextCard;
+
+      if (isWin) {
+        hiloStep++;
+        hiloFlash = 'win';
+        playStepCrystalSound(hiloStep);
+
+        if (hiloStep >= HILO_MULTS.length) {
+          renderHiLoUI();
+          const finalWin = hiloBet * HILO_MULTS[HILO_MULTS.length - 1];
+          balance += finalWin;
+          updateBalance();
+          setTimeout(() => {
+            document.getElementById('winTitle').textContent = 'СЕРИЯ ЗАКРЫТА!';
+            document.getElementById('winTitle').style.color = 'var(--neon-green)';
+            document.getElementById('winText').innerHTML = `Угадано ходов: <b>${hiloStep}</b><br>Множитель: <b>x${HILO_MULTS[HILO_MULTS.length - 1].toFixed(2)}</b><br><br>Выигрыш: <b>${finalWin.toFixed(2)} TON</b>`;
+            document.getElementById('winModal').style.display = 'flex';
+            resetHiLoRound();
+          }, 500);
+        } else {
+          renderHiLoUI();
+          setTimeout(() => {
+            hiloFlash = '';
+            hiloLocked = false;
+            renderHiLoUI();
+          }, 260);
+        }
+      } else {
+        hiloFlash = 'lose';
+        playExplosionSound();
+        renderHiLoUI();
+        setTimeout(() => {
+          document.getElementById('winTitle').textContent = 'НЕ УГАДАЛИ';
+          document.getElementById('winTitle').style.color = 'var(--neon-pink)';
+          document.getElementById('winText').innerHTML = `Карта <b>${hiloCard.label}${hiloCard.sym}</b> не сыграла<br>Потеряно: <b>${hiloBet.toFixed(2)} TON</b>`;
+          document.getElementById('winModal').style.display = 'flex';
+          resetHiLoRound();
+        }, 650);
+      }
+    }
+
+    function cashoutHiLo() {
+      if (!hiloActive || hiloLocked || hiloStep <= 0) return;
+      ensureAudioContext();
+      hiloLocked = true;
+      const mult = HILO_MULTS[hiloStep - 1];
+      const winAmount = hiloBet * mult;
+      balance += winAmount;
+      updateBalance();
+      playParachuteDeploySound();
+
+      document.getElementById('winTitle').textContent = 'КУШ ЗАБРАН!';
+      document.getElementById('winTitle').style.color = 'var(--neon-green)';
+      document.getElementById('winText').innerHTML = `Угадано шагов: <b>${hiloStep}</b><br>Множитель: <b>x${mult.toFixed(2)}</b><br><br>Выигрыш: <b>${winAmount.toFixed(2)} TON</b>`;
+      document.getElementById('winModal').style.display = 'flex';
+      resetHiLoRound();
+    }
+
+    function resetHiLoRound() {
+      hiloActive = false;
+      hiloLocked = false;
+      hiloStep = 0;
+      hiloFlash = '';
+      renderHiLoUI();
+    }
+
+    // ═══ ЛАЗЕРНЫЙ ТИР (LASER RANGE) ═══
+    const laserCanvas = document.getElementById('laserCanvas');
+    const lCtx = laserCanvas.getContext('2d');
+    let lWidth = 340;
+    let lHeight = 235;
+
+    const LASER_MULTS = [1.32, 1.75, 2.35, 3.20, 4.45, 6.20];
+    let laserActive = false;
+    let laserLocked = false;
+    let laserBet = 0;
+    let laserHits = 0;
+    let laserAimX = 170;
+    let laserAimY = 120;
+    let laserBeamTimer = 0;
+    let laserBeamEndX = 170;
+    let laserBeamEndY = 120;
+    let laserBeamHit = false;
+    let laserParticles = [];
+
+    let laserTarget = {
+      x: 170,
+      y: 122,
+      r: 23,
+      vx: 105,
+      vy: 64
+    };
+
+    function resizeLaserCanvas() {
+      const rect = laserCanvas.parentElement.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const dpr = window.devicePixelRatio || 1;
+        lWidth = rect.width;
+        lHeight = rect.height;
+        laserCanvas.width = lWidth * dpr;
+        laserCanvas.height = lHeight * dpr;
+        lCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!laserActive) {
+          laserAimX = lWidth * 0.5;
+          laserAimY = lHeight * 0.54;
+          laserTarget.x = lWidth * 0.5;
+          laserTarget.y = lHeight * 0.54;
+        }
+      }
+    }
+
+    function updateLaserHUD() {
+      const multEl = document.getElementById('laser-mult');
+      const potEl = document.getElementById('laser-pot');
+      const takeBtn = document.getElementById('laser-take-btn');
+      const playBtn = document.getElementById('laser-play-btn');
+      const betInput = document.getElementById('bet-laser');
+
+      if (!laserActive) {
+        multEl.textContent = 'x1.00';
+        potEl.textContent = 'КУШ: 0.00 TON';
+        takeBtn.disabled = true;
+        takeBtn.textContent = 'Забрать';
+        playBtn.disabled = false;
+        playBtn.textContent = 'Зарядить лазер';
+        betInput.disabled = false;
+      } else {
+        const currentMult = laserHits > 0 ? LASER_MULTS[Math.min(laserHits - 1, LASER_MULTS.length - 1)] : 1.00;
+        const nextMult = LASER_MULTS[Math.min(laserHits, LASER_MULTS.length - 1)];
+        const pot = laserHits > 0 ? laserBet * currentMult : 0;
+
+        multEl.textContent = `x${nextMult.toFixed(2)}`;
+        potEl.textContent = `КУШ: ${pot.toFixed(2)} TON`;
+        takeBtn.disabled = laserHits === 0 || laserLocked;
+        takeBtn.textContent = laserHits > 0 ? `Забрать ${pot.toFixed(2)}` : 'Забрать';
+        playBtn.disabled = true;
+        playBtn.textContent = `Наведите и нажмите на мишень (${laserHits + 1}/${LASER_MULTS.length})`;
+        betInput.disabled = true;
+      }
+    }
+
+    function startLaserRound() {
+      if (laserActive || laserLocked) return;
+      ensureAudioContext();
+      const betVal = parseFloat(document.getElementById('bet-laser').value.replace(',', '.'));
+      if (isNaN(betVal) || betVal < 0.1) {
+        alert('Минимальная ставка 0.1 TON');
+        return;
+      }
+      if (balance < betVal) {
+        alert('Недостаточно средств');
+        return;
+      }
+
+      balance -= betVal;
+      updateBalance();
+      laserBet = betVal;
+      laserHits = 0;
+      laserActive = true;
+      laserLocked = false;
+      laserParticles = [];
+      laserTarget.x = lWidth * (0.28 + Math.random() * 0.44);
+      laserTarget.y = lHeight * (0.36 + Math.random() * 0.36);
+      laserTarget.vx = (Math.random() < 0.5 ? -1 : 1) * 115;
+      laserTarget.vy = (Math.random() < 0.5 ? -1 : 1) * 72;
+      updateLaserHUD();
+    }
+
+    function spawnLaserSparks(x, y, hit) {
+      const cols = hit ? ['#00f3ff', '#39ff14', '#ffffff'] : ['#ff0055', '#ff9500', '#ffffff'];
+      for (let i = 0; i < (hit ? 28 : 22); i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 45 + Math.random() * 170;
+        laserParticles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 1,
+          decay: 1.5 + Math.random(),
+          size: 2 + Math.random() * 3.5,
+          color: cols[Math.floor(Math.random() * cols.length)]
+        });
+      }
+    }
+
+    function fireLaserAt(px, py) {
+      laserAimX = px;
+      laserAimY = py;
+      if (!laserActive || laserLocked) return;
+      ensureAudioContext();
+      laserLocked = true;
+
+      const stepSafeProb = Math.max(0.47, 0.76 - laserHits * 0.068);
+      const isHit = Math.random() < stepSafeProb;
+
+      laserBeamTimer = 0.24;
+      laserBeamHit = isHit;
+      if (isHit) {
+        laserBeamEndX = laserTarget.x;
+        laserBeamEndY = laserTarget.y;
+      } else {
+        const ang = Math.random() * Math.PI * 2;
+        laserBeamEndX = laserTarget.x + Math.cos(ang) * (laserTarget.r + 18);
+        laserBeamEndY = laserTarget.y + Math.sin(ang) * (laserTarget.r + 18);
+      }
+
+      playLaserBeamSound(isHit);
+      spawnLaserSparks(laserBeamEndX, laserBeamEndY, isHit);
+
+      if (isHit) {
+        laserHits++;
+        playStepCrystalSound(laserHits);
+        updateLaserHUD();
+
+        if (laserHits >= LASER_MULTS.length) {
+          const finalWin = laserBet * LASER_MULTS[LASER_MULTS.length - 1];
+          balance += finalWin;
+          updateBalance();
+          setTimeout(() => {
+            document.getElementById('winTitle').textContent = 'ТИР ПРОЙДЕН!';
+            document.getElementById('winTitle').style.color = 'var(--neon-green)';
+            document.getElementById('winText').innerHTML = `Попаданий подряд: <b>${laserHits}</b><br>Множитель: <b>x${LASER_MULTS[LASER_MULTS.length - 1].toFixed(2)}</b><br><br>Выигрыш: <b>${finalWin.toFixed(2)} TON</b>`;
+            document.getElementById('winModal').style.display = 'flex';
+            resetLaserRound();
+          }, 520);
+        } else {
+          laserTarget.vx = (Math.random() < 0.5 ? -1 : 1) * (120 + laserHits * 18);
+          laserTarget.vy = (Math.random() < 0.5 ? -1 : 1) * (75 + laserHits * 12);
+          setTimeout(() => {
+            if (laserActive) {
+              laserLocked = false;
+              updateLaserHUD();
+            }
+          }, 220);
+        }
+      } else {
+        playExplosionSound();
+        updateLaserHUD();
+        setTimeout(() => {
+          document.getElementById('winTitle').textContent = 'ПРОМАХ / СБОЙ';
+          document.getElementById('winTitle').style.color = 'var(--neon-pink)';
+          document.getElementById('winText').innerHTML = `Лазер сорвался на выстреле <b>#${laserHits + 1}</b><br>Потеряно: <b>${laserBet.toFixed(2)} TON</b>`;
+          document.getElementById('winModal').style.display = 'flex';
+          resetLaserRound();
+        }, 620);
+      }
+    }
+
+    function cashoutLaser() {
+      if (!laserActive || laserLocked || laserHits <= 0) return;
+      ensureAudioContext();
+      laserLocked = true;
+      const mult = LASER_MULTS[laserHits - 1];
+      const winAmount = laserBet * mult;
+      balance += winAmount;
+      updateBalance();
+      playParachuteDeploySound();
+
+      document.getElementById('winTitle').textContent = 'КУШ ЗАБРАН!';
+      document.getElementById('winTitle').style.color = 'var(--neon-green)';
+      document.getElementById('winText').innerHTML = `Попаданий: <b>${laserHits}</b><br>Множитель: <b>x${mult.toFixed(2)}</b><br><br>Выигрыш: <b>${winAmount.toFixed(2)} TON</b>`;
+      document.getElementById('winModal').style.display = 'flex';
+      resetLaserRound();
+    }
+
+    function resetLaserRound() {
+      laserActive = false;
+      laserLocked = false;
+      laserHits = 0;
+      updateLaserHUD();
+    }
+
+    function getCanvasCoords(canvas, clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(rect.width, clientX - rect.left)),
+        y: Math.max(0, Math.min(rect.height, clientY - rect.top))
+      };
+    }
+
+    laserCanvas.addEventListener('pointermove', (e) => {
+      const pt = getCanvasCoords(laserCanvas, e.clientX, e.clientY);
+      laserAimX = pt.x;
+      laserAimY = pt.y;
+    });
+
+    laserCanvas.addEventListener('pointerdown', (e) => {
+      const pt = getCanvasCoords(laserCanvas, e.clientX, e.clientY);
+      fireLaserAt(pt.x, pt.y);
+    });
+
+    let lastLaserFrame = performance.now();
+    function updateAndDrawLaser(now) {
+      const dt = Math.min((now - lastLaserFrame) / 1000, 0.05);
+      lastLaserFrame = now;
+
+      if (document.getElementById('screen-laser').classList.contains('active')) {
+        lCtx.clearRect(0, 0, lWidth, lHeight);
+
+        lCtx.strokeStyle = 'rgba(0, 243, 255, 0.08)';
+        lCtx.lineWidth = 1;
+        for (let gx = 0; gx < lWidth; gx += 28) {
+          lCtx.beginPath();
+          lCtx.moveTo(gx, 0);
+          lCtx.lineTo(gx, lHeight);
+          lCtx.stroke();
+        }
+        for (let gy = 38; gy < lHeight; gy += 28) {
+          lCtx.beginPath();
+          lCtx.moveTo(0, gy);
+          lCtx.lineTo(lWidth, gy);
+          lCtx.stroke();
+        }
+
+        if (laserActive && !laserLocked) {
+          laserTarget.x += laserTarget.vx * dt;
+          laserTarget.y += laserTarget.vy * dt;
+          const minX = laserTarget.r + 14;
+          const maxX = lWidth - laserTarget.r - 14;
+          const minY = laserTarget.r + 44;
+          const maxY = lHeight - laserTarget.r - 14;
+          if (laserTarget.x < minX) { laserTarget.x = minX; laserTarget.vx = Math.abs(laserTarget.vx); }
+          if (laserTarget.x > maxX) { laserTarget.x = maxX; laserTarget.vx = -Math.abs(laserTarget.vx); }
+          if (laserTarget.y < minY) { laserTarget.y = minY; laserTarget.vy = Math.abs(laserTarget.vy); }
+          if (laserTarget.y > maxY) { laserTarget.y = maxY; laserTarget.vy = -Math.abs(laserTarget.vy); }
+        }
+
+        lCtx.save();
+        lCtx.translate(laserTarget.x, laserTarget.y);
+        lCtx.strokeStyle = 'rgba(0, 243, 255, 0.85)';
+        lCtx.lineWidth = 2.5;
+        lCtx.beginPath();
+        lCtx.arc(0, 0, laserTarget.r, 0, Math.PI * 2);
+        lCtx.stroke();
+
+        lCtx.fillStyle = 'rgba(255, 0, 85, 0.24)';
+        lCtx.beginPath();
+        lCtx.arc(0, 0, laserTarget.r * 0.65, 0, Math.PI * 2);
+        lCtx.fill();
+
+        lCtx.fillStyle = '#39ff14';
+        lCtx.beginPath();
+        lCtx.arc(0, 0, 5, 0, Math.PI * 2);
+        lCtx.fill();
+        lCtx.restore();
+
+        const turretX = lWidth * 0.5;
+        const turretY = lHeight - 6;
+
+        if (laserBeamTimer > 0) {
+          laserBeamTimer -= dt;
+          lCtx.save();
+          lCtx.strokeStyle = laserBeamHit ? '#00f3ff' : '#ff0055';
+          lCtx.lineWidth = 4;
+          lCtx.shadowColor = laserBeamHit ? '#00f3ff' : '#ff0055';
+          lCtx.shadowBlur = 16;
+          lCtx.beginPath();
+          lCtx.moveTo(turretX, turretY - 12);
+          lCtx.lineTo(laserBeamEndX, laserBeamEndY);
+          lCtx.stroke();
+          lCtx.restore();
+        }
+
+        lCtx.save();
+        lCtx.translate(laserAimX, laserAimY);
+        lCtx.strokeStyle = 'rgba(0, 243, 255, 0.9)';
+        lCtx.lineWidth = 1.6;
+        lCtx.beginPath();
+        lCtx.arc(0, 0, 12, 0, Math.PI * 2);
+        lCtx.moveTo(-18, 0); lCtx.lineTo(-7, 0);
+        lCtx.moveTo(7, 0); lCtx.lineTo(18, 0);
+        lCtx.moveTo(0, -18); lCtx.lineTo(0, -7);
+        lCtx.moveTo(0, 7); lCtx.lineTo(0, 18);
+        lCtx.stroke();
+        lCtx.restore();
+
+        lCtx.fillStyle = '#1e293b';
+        lCtx.strokeStyle = '#00f3ff';
+        lCtx.lineWidth = 1.5;
+        lCtx.beginPath();
+        lCtx.roundRect(turretX - 20, turretY - 14, 40, 14, 6);
+        lCtx.fill();
+        lCtx.stroke();
+
+        for (let i = laserParticles.length - 1; i >= 0; i--) {
+          const p = laserParticles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= p.decay * dt;
+          if (p.life <= 0) {
+            laserParticles.splice(i, 1);
+            continue;
+          }
+          lCtx.globalAlpha = Math.max(0, p.life);
+          lCtx.fillStyle = p.color;
+          lCtx.beginPath();
+          lCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          lCtx.fill();
+          lCtx.globalAlpha = 1;
+        }
+      }
+
+      requestAnimationFrame(updateAndDrawLaser);
+    }
+
+    renderTowerShaft();
+    renderHiLoUI();
+    updateLaserHUD();
+
+    window.addEventListener('resize', () => {
+      resizeFlightCanvas();
+      resizeLaserCanvas();
+    });
     requestAnimationFrame(updateAndDrawFlight);
+    requestAnimationFrame(updateAndDrawLaser);
   </script>
 </body>
 </html>
