@@ -1445,7 +1445,7 @@
       }, 5000);
     }
 
-    // ═══ ПОЛЕТ (УКЛОНЕНИЕ В СВОБОДНЫЙ КОРИДОР БЕЗ ЗАХОДА В РАКЕТЫ) ═══
+    // ═══ ПОЛЕТ (УКЛОНЕНИЕ + РЕДКИЙ БЫСТРЫЙ ПЕРЕХВАТ) ═══
     const flightCanvas = document.getElementById('flightCanvas');
     const fCtx = flightCanvas.getContext('2d');
     let fWidth = 340;
@@ -1526,7 +1526,7 @@
         const target = 1.45 + Math.pow(Math.random(), 1.8) * 2.4;
         return { won: true, crashPoint: Math.min(5.0, target) };
       } else {
-        const target = 1.18 + Math.random() * 0.85;
+        const target = 1.25 + Math.random() * 1.1;
         return { won: false, crashPoint: target };
       }
     }
@@ -1566,7 +1566,7 @@
       paraGuy.active = false;
       rockets = [];
       particles = [];
-      rocketSpawnTimer = 0.35;
+      rocketSpawnTimer = 0.38;
       planeBaseY = fHeight * 0.52;
       planeY = planeBaseY;
       planeTargetY = planeBaseY;
@@ -1690,12 +1690,12 @@
       document.getElementById('bet-flight').disabled = false;
     }
 
-    function spawnRocket(isFatal, aimAtPlane) {
+    function spawnRocket(isFastInterceptor, aimAtPlane) {
       const startX = fWidth + 28;
       let laneY;
 
-      if (aimAtPlane) {
-        laneY = planeY + (Math.random() - 0.5) * 14;
+      if (isFastInterceptor || aimAtPlane) {
+        laneY = planeY + (Math.random() - 0.5) * 10;
       } else {
         laneY = 36 + Math.random() * (fHeight - 72);
         if (Math.abs(laneY - planeY) < 34) {
@@ -1704,12 +1704,14 @@
       }
 
       laneY = Math.max(30, Math.min(fHeight - 30, laneY));
+      const baseSpeed = 265 + Math.min(flightTime * 12, 95);
+      const speed = isFastInterceptor ? baseSpeed * 1.95 : baseSpeed;
 
       rockets.push({
         x: startX,
         y: laneY,
-        vx: -(isFatal ? 290 : 275 + Math.min(flightTime * 14, 120)),
-        fatal: isFatal
+        vx: -speed,
+        fastInterceptor: Boolean(isFastInterceptor)
       });
     }
 
@@ -1750,7 +1752,6 @@
         return bestSafeY;
       }
 
-      // Если плотный залп покрывает всю высоту, берём точку максимально удалённую от ракет
       let fallbackY = currentY;
       let bestMaxDist = -Infinity;
       for (let candY = minSafeY; candY <= maxSafeY; candY += step) {
@@ -1972,11 +1973,14 @@
     function drawRocket(ctx, r, time) {
       ctx.save();
       ctx.translate(r.x, r.y);
+      if (r.fastInterceptor) {
+        ctx.scale(1.15, 1.15);
+      }
 
-      const flameLen = 26 + Math.sin(time * 55) * 7;
+      const flameLen = (r.fastInterceptor ? 38 : 26) + Math.sin(time * 55) * 8;
       const flameGrad = ctx.createLinearGradient(14, 0, 14 + flameLen, 0);
       flameGrad.addColorStop(0, '#ffffff');
-      flameGrad.addColorStop(0.3, '#ffbe0b');
+      flameGrad.addColorStop(0.28, r.fastInterceptor ? '#00f3ff' : '#ffbe0b');
       flameGrad.addColorStop(0.7, '#ff0055');
       flameGrad.addColorStop(1, 'rgba(255, 0, 85, 0)');
       ctx.fillStyle = flameGrad;
@@ -2001,7 +2005,7 @@
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = '#e2e8f0';
+      ctx.fillStyle = r.fastInterceptor ? '#fff1f2' : '#e2e8f0';
       ctx.beginPath();
       ctx.roundRect(-10, -4, 24, 8, 2);
       ctx.fill();
@@ -2077,7 +2081,7 @@
           if (rocketSpawnTimer <= 0) {
             const aimAtPlane = Math.random() < 0.52;
             spawnRocket(false, aimAtPlane);
-            rocketSpawnTimer = Math.max(0.64, 0.98 - flightTime * 0.028);
+            rocketSpawnTimer = Math.max(0.68, 1.02 - flightTime * 0.025);
           }
 
           if (!flightWillWin && flightMultiplier >= flightCrashPoint && !fatalRocketSpawned) {
