@@ -593,13 +593,14 @@
     margin-bottom: 12px;
     border: 1px solid rgba(0, 243, 255, 0.35);
     box-shadow: 0 0 30px rgba(0, 243, 255, 0.16), inset 0 0 28px rgba(0, 0, 0, 0.75);
-    background: linear-gradient(180deg, #040917 0%, #091736 65%, #0c214a 100%);
+    background: linear-gradient(180deg, #030816 0%, #081533 65%, #0c214a 100%);
   }
   #laserCanvas {
     width: 100%;
     height: 100%;
     display: block;
     touch-action: none;
+    cursor: crosshair;
   }
   .laser-hud {
     position: absolute;
@@ -619,7 +620,7 @@
     text-shadow: 0 0 14px var(--neon-cyan);
   }
   .laser-pot {
-    background: rgba(5, 9, 20, 0.75);
+    background: rgba(5, 9, 20, 0.78);
     border: 1px solid rgba(57, 255, 20, 0.45);
     padding: 5px 11px;
     border-radius: 999px;
@@ -1306,7 +1307,7 @@
       }, 5000);
     }
 
-    // ═══ ПОЛЕТ (СТРОГАЯ ФИЗИКА БЕЗ ПРОЛЕТА СКВОЗЬ РАКЕТЫ) ═══
+    // ═══ ПОЛЕТ (РЕАЛЬНОЕ УКЛОНЕНИЕ + ЧЕСТНОЕ СТОЛКНОВЕНИЕ БЕЗ ПРОЛЕТА СКВОЗЬ РАКЕТЫ) ═══
     const flightCanvas = document.getElementById('flightCanvas');
     const fCtx = flightCanvas.getContext('2d');
     let fWidth = 340;
@@ -1323,7 +1324,6 @@
     let planeY = 115;
     let planeTargetY = 115;
     let planePitch = 0;
-    let dodgeLockTimer = 0;
 
     let paraGuy = {
       active: false,
@@ -1429,7 +1429,6 @@
       planeY = planeBaseY;
       planeTargetY = planeBaseY;
       planePitch = 0;
-      dodgeLockTimer = 0;
 
       startPlaneEngineSound();
 
@@ -1532,7 +1531,6 @@
       flightDistance = 0;
       rockets = [];
       paraGuy.active = false;
-      dodgeLockTimer = 0;
       planeTargetY = planeBaseY;
       planePitch = 0;
 
@@ -1551,22 +1549,21 @@
 
     function spawnRocket(isFatal) {
       const startX = fWidth + 28;
-      // Обычные ракеты не запускаем на той же линии в момент спавна:
-      // самолет сам уходит в сторону до их подхода.
       let laneY;
       if (isFatal) {
         laneY = planeY;
       } else {
-        const candidates = [38, fHeight * 0.52, fHeight - 38].filter(y => Math.abs(y - planeY) > 22);
-        laneY = candidates.length > 0
-          ? candidates[Math.floor(Math.random() * candidates.length)]
-          : (planeY < fHeight * 0.5 ? fHeight - 38 : 38);
+        const lanes = [36, fHeight * 0.52, fHeight - 36];
+        const farLanes = lanes.filter(y => Math.abs(y - planeY) > 28);
+        laneY = farLanes.length > 0
+          ? farLanes[Math.floor(Math.random() * farLanes.length)]
+          : (planeY < fHeight * 0.5 ? fHeight - 36 : 36);
       }
 
       rockets.push({
         x: startX,
         y: laneY,
-        vx: -(340 + Math.min(flightTime * 20, 200)),
+        vx: -(330 + Math.min(flightTime * 18, 180)),
         fatal: isFatal
       });
     }
@@ -1876,63 +1873,56 @@
           rocketSpawnTimer -= dt;
           if (rocketSpawnTimer <= 0) {
             spawnRocket(false);
-            rocketSpawnTimer = Math.max(0.58, 0.98 - flightTime * 0.03);
+            rocketSpawnTimer = Math.max(0.62, 1.02 - flightTime * 0.03);
           }
 
           if (!flightWillWin && flightMultiplier >= flightCrashPoint && !rockets.some(r => r.fatal)) {
             spawnRocket(true);
           }
 
-          // Уклонение: самолет перестраивается заранее, чтобы НЕ пересекать траекторию обычных ракет
-          if (dodgeLockTimer > 0) {
-            dodgeLockTimer -= dt;
-          } else {
-            let nearestThreat = null;
-            let bestDistX = Infinity;
-            for (const r of rockets) {
-              if (!r.fatal && r.x > planeNoseX && r.x < planeNoseX + 220) {
-                const distX = r.x - planeNoseX;
-                if (Math.abs(r.y - planeY) < 42 && distX < bestDistX) {
-                  bestDistX = distX;
-                  nearestThreat = r;
-                }
+          // Активное уклонение: реагируем на приближение обычной ракеты заранее
+          let threat = null;
+          let minDist = Infinity;
+          for (const r of rockets) {
+            if (!r.fatal && r.x > planeTailX - 10 && r.x < planeNoseX + 260) {
+              const dx = r.x - planeNoseX;
+              if (Math.abs(r.y - planeY) < 48 && dx < minDist) {
+                minDist = dx;
+                threat = r;
               }
-            }
-
-            if (nearestThreat) {
-              dodgeLockTimer = 0.35;
-              const goUp = nearestThreat.y >= planeY && planeY > 56;
-              const goDown = !goUp && planeY < fHeight - 56;
-              if (goUp) {
-                planeTargetY = Math.max(36, planeY - 56);
-              } else if (goDown) {
-                planeTargetY = Math.min(fHeight - 36, planeY + 56);
-              } else {
-                planeTargetY = nearestThreat.y >= planeY ? 36 : fHeight - 36;
-              }
-            } else {
-              planeTargetY = planeBaseY + Math.sin(flightTime * 2.3) * 6;
             }
           }
 
+          if (threat) {
+            const topRoom = planeY - 34;
+            const botRoom = (fHeight - 34) - planeY;
+            if (threat.y >= planeY) {
+              planeTargetY = topRoom > 24 ? Math.max(34, planeY - 64) : Math.min(fHeight - 34, planeY + 64);
+            } else {
+              planeTargetY = botRoom > 24 ? Math.min(fHeight - 34, planeY + 64) : Math.max(34, planeY - 64);
+            }
+          } else {
+            planeTargetY = planeBaseY + Math.sin(flightTime * 2.3) * 6;
+          }
+
           const prevY = planeY;
-          planeY += (planeTargetY - planeY) * Math.min(1, dt * 16);
+          planeY += (planeTargetY - planeY) * Math.min(1, dt * 22);
           const dy = (planeY - prevY) / Math.max(dt, 0.001);
-          planePitch = Math.max(-0.28, Math.min(0.28, dy * 0.0013));
+          planePitch = Math.max(-0.32, Math.min(0.32, dy * 0.0015));
         } else if (flightState === 'idle' || flightState === 'cashed') {
           flightTime += dt;
           planeY = planeBaseY + Math.sin(flightTime * 2.5) * 6;
           planePitch = Math.cos(flightTime * 2.5) * 0.03;
         }
 
-        // Обновляем ракеты и проверяем реальное касание корпуса самолета
+        // Обновляем ракеты и проверяем реальное касание по всей длине корпуса и носа самолета
         for (let i = rockets.length - 1; i >= 0; i--) {
           const r = rockets[i];
           const prevX = r.x;
           r.x += r.vx * dt;
 
           if (flightState === 'flying' && r.fatal) {
-            r.y += (planeY - r.y) * Math.min(1, dt * 22);
+            r.y += (planeY - r.y) * Math.min(1, dt * 26);
           }
 
           const rocketTipX = r.x - 20;
@@ -1940,15 +1930,14 @@
           const prevTipX = prevX - 20;
           const prevTailX = prevX + 14;
 
-          const overlapsX =
-            (rocketTipX <= planeNoseX && rocketTailX >= planeTailX) ||
-            (prevTipX > planeNoseX && rocketTipX <= planeNoseX);
+          const minX = Math.min(rocketTipX, prevTipX);
+          const maxX = Math.max(rocketTailX, prevTailX);
+          const hitX = maxX >= planeTailX && minX <= planeNoseX;
+          const hitY = Math.abs(r.y - planeY) <= 17;
 
-          const overlapsY = Math.abs(r.y - planeY) < 16;
-
-          if (flightState === 'flying' && overlapsX && overlapsY) {
-            // Если самолет задел обычную ракету (редкий крайний случай), он тоже взрывается, а не пролетает сквозь нее
-            triggerPlaneExplosion(Math.max(planeTailX + 10, Math.min(planeNoseX, rocketTipX)), r.y);
+          if (flightState === 'flying' && hitX && hitY) {
+            const impactX = Math.max(planeTailX + 8, Math.min(planeNoseX, rocketTipX));
+            triggerPlaneExplosion(impactX, r.y);
             break;
           }
 
@@ -2464,20 +2453,24 @@
       renderHiLoUI();
     }
 
-    // ═══ ЛАЗЕРНЫЙ ТИР (LASER RANGE) ═══
+    // ═══ ЛАЗЕРНЫЙ ТИР (ЧЕСТНАЯ СТРЕЛЬБА ПО ПРИЦЕЛУ + РЕАЛИСТИЧНАЯ ФИЗИКА) ═══
     const laserCanvas = document.getElementById('laserCanvas');
     const lCtx = laserCanvas.getContext('2d');
     let lWidth = 340;
     let lHeight = 235;
 
-    const LASER_MULTS = [1.32, 1.75, 2.35, 3.20, 4.45, 6.20];
+    const LASER_MULTS = [1.25, 1.55, 1.95, 2.50, 3.30, 4.50];
     let laserActive = false;
     let laserLocked = false;
     let laserBet = 0;
     let laserHits = 0;
+    let laserTime = 0;
+
     let laserAimX = 170;
     let laserAimY = 120;
     let laserBeamTimer = 0;
+    let laserBeamStartX = 170;
+    let laserBeamStartY = 220;
     let laserBeamEndX = 170;
     let laserBeamEndY = 120;
     let laserBeamHit = false;
@@ -2486,9 +2479,10 @@
     let laserTarget = {
       x: 170,
       y: 122,
-      r: 23,
-      vx: 105,
-      vy: 64
+      r: 26,
+      vx: 76,
+      vy: 42,
+      pulse: 0
     };
 
     function resizeLaserCanvas() {
@@ -2502,9 +2496,9 @@
         lCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (!laserActive) {
           laserAimX = lWidth * 0.5;
-          laserAimY = lHeight * 0.54;
+          laserAimY = lHeight * 0.52;
           laserTarget.x = lWidth * 0.5;
-          laserTarget.y = lHeight * 0.54;
+          laserTarget.y = lHeight * 0.52;
         }
       }
     }
@@ -2534,7 +2528,7 @@
         takeBtn.disabled = laserHits === 0 || laserLocked;
         takeBtn.textContent = laserHits > 0 ? `Забрать ${pot.toFixed(2)}` : 'Забрать';
         playBtn.disabled = true;
-        playBtn.textContent = `Наведите и нажмите на мишень (${laserHits + 1}/${LASER_MULTS.length})`;
+        playBtn.textContent = `Цель ${laserHits + 1}/${LASER_MULTS.length} — наведите и нажмите`;
         betInput.disabled = true;
       }
     }
@@ -2559,29 +2553,37 @@
       laserActive = true;
       laserLocked = false;
       laserParticles = [];
-      laserTarget.x = lWidth * (0.28 + Math.random() * 0.44);
-      laserTarget.y = lHeight * (0.36 + Math.random() * 0.36);
-      laserTarget.vx = (Math.random() < 0.5 ? -1 : 1) * 115;
-      laserTarget.vy = (Math.random() < 0.5 ? -1 : 1) * 72;
+
+      laserTarget.r = 26;
+      laserTarget.x = lWidth * (0.3 + Math.random() * 0.4);
+      laserTarget.y = lHeight * (0.35 + Math.random() * 0.32);
+      laserTarget.vx = (Math.random() < 0.5 ? -1 : 1) * 78;
+      laserTarget.vy = (Math.random() < 0.5 ? -1 : 1) * 44;
       updateLaserHUD();
     }
 
     function spawnLaserSparks(x, y, hit) {
       const cols = hit ? ['#00f3ff', '#39ff14', '#ffffff'] : ['#ff0055', '#ff9500', '#ffffff'];
-      for (let i = 0; i < (hit ? 28 : 22); i++) {
+      for (let i = 0; i < (hit ? 34 : 24); i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = 45 + Math.random() * 170;
+        const spd = 40 + Math.random() * 175;
         laserParticles.push({
           x,
           y,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd,
           life: 1,
-          decay: 1.5 + Math.random(),
+          decay: 1.5 + Math.random() * 0.9,
           size: 2 + Math.random() * 3.5,
           color: cols[Math.floor(Math.random() * cols.length)]
         });
       }
+    }
+
+    function isPointOnTarget(px, py) {
+      const dx = px - laserTarget.x;
+      const dy = py - laserTarget.y;
+      return Math.hypot(dx, dy) <= laserTarget.r + 3;
     }
 
     function fireLaserAt(px, py) {
@@ -2591,22 +2593,19 @@
       ensureAudioContext();
       laserLocked = true;
 
-      const stepSafeProb = Math.max(0.47, 0.76 - laserHits * 0.068);
-      const isHit = Math.random() < stepSafeProb;
+      const turretX = lWidth * 0.5;
+      const turretY = lHeight - 16;
+      const isHit = isPointOnTarget(px, py);
 
-      laserBeamTimer = 0.24;
+      laserBeamStartX = turretX;
+      laserBeamStartY = turretY;
+      laserBeamEndX = px;
+      laserBeamEndY = py;
       laserBeamHit = isHit;
-      if (isHit) {
-        laserBeamEndX = laserTarget.x;
-        laserBeamEndY = laserTarget.y;
-      } else {
-        const ang = Math.random() * Math.PI * 2;
-        laserBeamEndX = laserTarget.x + Math.cos(ang) * (laserTarget.r + 18);
-        laserBeamEndY = laserTarget.y + Math.sin(ang) * (laserTarget.r + 18);
-      }
+      laserBeamTimer = 0.28;
 
       playLaserBeamSound(isHit);
-      spawnLaserSparks(laserBeamEndX, laserBeamEndY, isHit);
+      spawnLaserSparks(px, py, isHit);
 
       if (isHit) {
         laserHits++;
@@ -2620,13 +2619,16 @@
           setTimeout(() => {
             document.getElementById('winTitle').textContent = 'ТИР ПРОЙДЕН!';
             document.getElementById('winTitle').style.color = 'var(--neon-green)';
-            document.getElementById('winText').innerHTML = `Попаданий подряд: <b>${laserHits}</b><br>Множитель: <b>x${LASER_MULTS[LASER_MULTS.length - 1].toFixed(2)}</b><br><br>Выигрыш: <b>${finalWin.toFixed(2)} TON</b>`;
+            document.getElementById('winText').innerHTML = `Сбито целей подряд: <b>${laserHits}</b><br>Множитель: <b>x${LASER_MULTS[LASER_MULTS.length - 1].toFixed(2)}</b><br><br>Выигрыш: <b>${finalWin.toFixed(2)} TON</b>`;
             document.getElementById('winModal').style.display = 'flex';
             resetLaserRound();
           }, 520);
         } else {
-          laserTarget.vx = (Math.random() < 0.5 ? -1 : 1) * (120 + laserHits * 18);
-          laserTarget.vy = (Math.random() < 0.5 ? -1 : 1) * (75 + laserHits * 12);
+          laserTarget.r = Math.max(20, 26 - laserHits * 1.1);
+          laserTarget.x = lWidth * (0.24 + Math.random() * 0.52);
+          laserTarget.y = lHeight * (0.32 + Math.random() * 0.36);
+          laserTarget.vx = (Math.random() < 0.5 ? -1 : 1) * (82 + laserHits * 14);
+          laserTarget.vy = (Math.random() < 0.5 ? -1 : 1) * (46 + laserHits * 10);
           setTimeout(() => {
             if (laserActive) {
               laserLocked = false;
@@ -2638,9 +2640,9 @@
         playExplosionSound();
         updateLaserHUD();
         setTimeout(() => {
-          document.getElementById('winTitle').textContent = 'ПРОМАХ / СБОЙ';
+          document.getElementById('winTitle').textContent = 'МИМО ЦЕЛИ';
           document.getElementById('winTitle').style.color = 'var(--neon-pink)';
-          document.getElementById('winText').innerHTML = `Лазер сорвался на выстреле <b>#${laserHits + 1}</b><br>Потеряно: <b>${laserBet.toFixed(2)} TON</b>`;
+          document.getElementById('winText').innerHTML = `Луч прошел мимо мишени на выстреле <b>#${laserHits + 1}</b><br>Потеряно: <b>${laserBet.toFixed(2)} TON</b>`;
           document.getElementById('winModal').style.display = 'flex';
           resetLaserRound();
         }, 620);
@@ -2659,7 +2661,7 @@
 
       document.getElementById('winTitle').textContent = 'КУШ ЗАБРАН!';
       document.getElementById('winTitle').style.color = 'var(--neon-green)';
-      document.getElementById('winText').innerHTML = `Попаданий: <b>${laserHits}</b><br>Множитель: <b>x${mult.toFixed(2)}</b><br><br>Выигрыш: <b>${winAmount.toFixed(2)} TON</b>`;
+      document.getElementById('winText').innerHTML = `Сбито целей: <b>${laserHits}</b><br>Множитель: <b>x${mult.toFixed(2)}</b><br><br>Выигрыш: <b>${winAmount.toFixed(2)} TON</b>`;
       document.getElementById('winModal').style.display = 'flex';
       resetLaserRound();
     }
@@ -2696,8 +2698,10 @@
       lastLaserFrame = now;
 
       if (document.getElementById('screen-laser').classList.contains('active')) {
+        laserTime += dt;
         lCtx.clearRect(0, 0, lWidth, lHeight);
 
+        // Сетка полигона и горизонт
         lCtx.strokeStyle = 'rgba(0, 243, 255, 0.08)';
         lCtx.lineWidth = 1;
         for (let gx = 0; gx < lWidth; gx += 28) {
@@ -2713,76 +2717,141 @@
           lCtx.stroke();
         }
 
+        const horizonY = lHeight * 0.78;
+        lCtx.strokeStyle = 'rgba(0, 243, 255, 0.22)';
+        lCtx.beginPath();
+        lCtx.moveTo(0, horizonY);
+        lCtx.lineTo(lWidth, horizonY);
+        lCtx.stroke();
+
+        // Движение мишени
         if (laserActive && !laserLocked) {
           laserTarget.x += laserTarget.vx * dt;
           laserTarget.y += laserTarget.vy * dt;
           const minX = laserTarget.r + 14;
           const maxX = lWidth - laserTarget.r - 14;
           const minY = laserTarget.r + 44;
-          const maxY = lHeight - laserTarget.r - 14;
+          const maxY = horizonY - laserTarget.r - 8;
           if (laserTarget.x < minX) { laserTarget.x = minX; laserTarget.vx = Math.abs(laserTarget.vx); }
           if (laserTarget.x > maxX) { laserTarget.x = maxX; laserTarget.vx = -Math.abs(laserTarget.vx); }
           if (laserTarget.y < minY) { laserTarget.y = minY; laserTarget.vy = Math.abs(laserTarget.vy); }
           if (laserTarget.y > maxY) { laserTarget.y = maxY; laserTarget.vy = -Math.abs(laserTarget.vy); }
         }
 
+        // Тень и стойка мишени
+        lCtx.fillStyle = 'rgba(0, 243, 255, 0.14)';
+        lCtx.beginPath();
+        lCtx.ellipse(laserTarget.x, horizonY + 4, laserTarget.r * 0.85, 5, 0, 0, Math.PI * 2);
+        lCtx.fill();
+
+        // Мишень с концентрическими кольцами
+        const hovered = laserActive && !laserLocked && isPointOnTarget(laserAimX, laserAimY);
         lCtx.save();
         lCtx.translate(laserTarget.x, laserTarget.y);
-        lCtx.strokeStyle = 'rgba(0, 243, 255, 0.85)';
-        lCtx.lineWidth = 2.5;
+
+        lCtx.strokeStyle = hovered ? '#39ff14' : 'rgba(0, 243, 255, 0.9)';
+        lCtx.lineWidth = hovered ? 3 : 2.5;
         lCtx.beginPath();
         lCtx.arc(0, 0, laserTarget.r, 0, Math.PI * 2);
         lCtx.stroke();
 
-        lCtx.fillStyle = 'rgba(255, 0, 85, 0.24)';
+        lCtx.fillStyle = hovered ? 'rgba(57, 255, 20, 0.22)' : 'rgba(255, 0, 85, 0.22)';
         lCtx.beginPath();
-        lCtx.arc(0, 0, laserTarget.r * 0.65, 0, Math.PI * 2);
+        lCtx.arc(0, 0, laserTarget.r * 0.66, 0, Math.PI * 2);
         lCtx.fill();
+
+        lCtx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        lCtx.lineWidth = 1.2;
+        lCtx.beginPath();
+        lCtx.arc(0, 0, laserTarget.r * 0.35, 0, Math.PI * 2);
+        lCtx.stroke();
 
         lCtx.fillStyle = '#39ff14';
         lCtx.beginPath();
-        lCtx.arc(0, 0, 5, 0, Math.PI * 2);
+        lCtx.arc(0, 0, 4.5, 0, Math.PI * 2);
         lCtx.fill();
         lCtx.restore();
 
         const turretX = lWidth * 0.5;
-        const turretY = lHeight - 6;
+        const turretY = lHeight - 16;
 
+        // Лазерный луч при выстреле
         if (laserBeamTimer > 0) {
           laserBeamTimer -= dt;
+          const alpha = Math.min(1, laserBeamTimer / 0.12);
           lCtx.save();
+          lCtx.globalAlpha = alpha;
           lCtx.strokeStyle = laserBeamHit ? '#00f3ff' : '#ff0055';
-          lCtx.lineWidth = 4;
+          lCtx.lineWidth = laserBeamHit ? 5 : 3.5;
           lCtx.shadowColor = laserBeamHit ? '#00f3ff' : '#ff0055';
-          lCtx.shadowBlur = 16;
+          lCtx.shadowBlur = 18;
           lCtx.beginPath();
-          lCtx.moveTo(turretX, turretY - 12);
+          lCtx.moveTo(laserBeamStartX, laserBeamStartY);
+          lCtx.lineTo(laserBeamEndX, laserBeamEndY);
+          lCtx.stroke();
+
+          lCtx.strokeStyle = '#ffffff';
+          lCtx.lineWidth = 1.6;
+          lCtx.beginPath();
+          lCtx.moveTo(laserBeamStartX, laserBeamStartY);
           lCtx.lineTo(laserBeamEndX, laserBeamEndY);
           lCtx.stroke();
           lCtx.restore();
         }
 
+        // Тонкая линия наведения от ствола до прицела
+        if (laserActive && !laserLocked) {
+          lCtx.save();
+          lCtx.setLineDash([4, 5]);
+          lCtx.strokeStyle = hovered ? 'rgba(57, 255, 20, 0.45)' : 'rgba(0, 243, 255, 0.25)';
+          lCtx.lineWidth = 1.2;
+          lCtx.beginPath();
+          lCtx.moveTo(turretX, turretY);
+          lCtx.lineTo(laserAimX, laserAimY);
+          lCtx.stroke();
+          lCtx.restore();
+        }
+
+        // Прицел
         lCtx.save();
         lCtx.translate(laserAimX, laserAimY);
-        lCtx.strokeStyle = 'rgba(0, 243, 255, 0.9)';
-        lCtx.lineWidth = 1.6;
+        lCtx.strokeStyle = hovered ? '#39ff14' : 'rgba(0, 243, 255, 0.95)';
+        lCtx.lineWidth = 1.8;
         lCtx.beginPath();
-        lCtx.arc(0, 0, 12, 0, Math.PI * 2);
-        lCtx.moveTo(-18, 0); lCtx.lineTo(-7, 0);
-        lCtx.moveTo(7, 0); lCtx.lineTo(18, 0);
-        lCtx.moveTo(0, -18); lCtx.lineTo(0, -7);
-        lCtx.moveTo(0, 7); lCtx.lineTo(0, 18);
+        lCtx.arc(0, 0, 13, 0, Math.PI * 2);
+        lCtx.moveTo(-20, 0); lCtx.lineTo(-7, 0);
+        lCtx.moveTo(7, 0); lCtx.lineTo(20, 0);
+        lCtx.moveTo(0, -20); lCtx.lineTo(0, -7);
+        lCtx.moveTo(0, 7); lCtx.lineTo(0, 20);
         lCtx.stroke();
+        lCtx.restore();
+
+        // Поворотная лазерная турель внизу
+        const aimAngle = Math.atan2(laserAimY - turretY, laserAimX - turretX);
+        lCtx.save();
+        lCtx.translate(turretX, turretY);
+        lCtx.rotate(aimAngle);
+        lCtx.fillStyle = '#0f172a';
+        lCtx.strokeStyle = '#00f3ff';
+        lCtx.lineWidth = 1.8;
+        lCtx.beginPath();
+        lCtx.roundRect(-6, -5, 24, 10, 4);
+        lCtx.fill();
+        lCtx.stroke();
+
+        lCtx.fillStyle = '#39ff14';
+        lCtx.fillRect(14, -2, 6, 4);
         lCtx.restore();
 
         lCtx.fillStyle = '#1e293b';
         lCtx.strokeStyle = '#00f3ff';
-        lCtx.lineWidth = 1.5;
+        lCtx.lineWidth = 1.6;
         lCtx.beginPath();
-        lCtx.roundRect(turretX - 20, turretY - 14, 40, 14, 6);
+        lCtx.roundRect(turretX - 24, lHeight - 14, 48, 12, 6);
         lCtx.fill();
         lCtx.stroke();
 
+        // Искры
         for (let i = laserParticles.length - 1; i >= 0; i--) {
           const p = laserParticles[i];
           p.x += p.vx * dt;
