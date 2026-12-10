@@ -1445,7 +1445,7 @@
       }, 5000);
     }
 
-    // ═══ ПОЛЕТ (ЧЕСТНОЕ УКЛОНЕНИЕ БЕЗ ПОДСТАВ ПОД РАКЕТЫ) ═══
+    // ═══ ПОЛЕТ (УКЛОНЕНИЕ В СВОБОДНЫЙ КОРИДОР БЕЗ ЗАХОДА В РАКЕТЫ) ═══
     const flightCanvas = document.getElementById('flightCanvas');
     const fCtx = flightCanvas.getContext('2d');
     let fWidth = 340;
@@ -1694,9 +1694,7 @@
       const startX = fWidth + 28;
       let laneY;
 
-      if (isFatal) {
-        laneY = planeY + (Math.random() - 0.5) * 14;
-      } else if (aimAtPlane) {
+      if (aimAtPlane) {
         laneY = planeY + (Math.random() - 0.5) * 14;
       } else {
         laneY = 36 + Math.random() * (fHeight - 72);
@@ -1716,36 +1714,59 @@
     }
 
     function chooseSafeEvadeY(currentY, activeRockets, planeNoseX, planeTailX) {
-      const minSafeY = 32;
-      const maxSafeY = fHeight - 32;
-      const step = 8;
-      let bestY = currentY;
-      let bestScore = -Infinity;
+      const minSafeY = 34;
+      const maxSafeY = fHeight - 34;
+      const step = 6;
+      const safeMarginY = 44;
+
+      let bestSafeY = null;
+      let bestSafeScore = -Infinity;
 
       for (let candY = minSafeY; candY <= maxSafeY; candY += step) {
-        let minDangerDistY = Infinity;
-        let threatCount = 0;
+        let minDy = Infinity;
+        let blocked = false;
 
         for (const r of activeRockets) {
-          if (r.x < planeTailX - 24 || r.x > planeNoseX + 290) continue;
+          if (r.x < planeTailX - 30 || r.x > planeNoseX + 340) continue;
           const dy = Math.abs(candY - r.y);
-          if (dy < minDangerDistY) minDangerDistY = dy;
-          if (dy < 42) threatCount++;
+          if (dy < minDy) minDy = dy;
+          if (dy < safeMarginY) {
+            blocked = true;
+          }
         }
 
-        // Выбираем только коридор без ракет впереди и с максимальным зазором от всех ракет
-        const clearBonus = threatCount === 0 ? 5000 : -threatCount * 2000;
-        const clearanceBonus = Math.min(120, minDangerDistY) * 12;
-        const movePenalty = Math.abs(candY - currentY) * 0.45;
-        const score = clearBonus + clearanceBonus - movePenalty;
-
-        if (score > bestScore) {
-          bestScore = score;
-          bestY = candY;
+        if (!blocked) {
+          const clearance = Math.min(120, minDy) * 15;
+          const travelCost = Math.abs(candY - currentY) * 0.35;
+          const score = clearance - travelCost;
+          if (score > bestSafeScore) {
+            bestSafeScore = score;
+            bestSafeY = candY;
+          }
         }
       }
 
-      return bestY;
+      if (bestSafeY !== null) {
+        return bestSafeY;
+      }
+
+      // Если плотный залп покрывает всю высоту, берём точку максимально удалённую от ракет
+      let fallbackY = currentY;
+      let bestMaxDist = -Infinity;
+      for (let candY = minSafeY; candY <= maxSafeY; candY += step) {
+        let minDy = Infinity;
+        for (const r of activeRockets) {
+          if (r.x < planeTailX - 30 || r.x > planeNoseX + 340) continue;
+          const dy = Math.abs(candY - r.y);
+          if (dy < minDy) minDy = dy;
+        }
+        const score = minDy * 20 - Math.abs(candY - currentY) * 0.25;
+        if (score > bestMaxDist) {
+          bestMaxDist = score;
+          fallbackY = candY;
+        }
+      }
+      return fallbackY;
     }
 
     function drawGuyBody(ctx, flap, legKick) {
@@ -2065,20 +2086,24 @@
           }
 
           const incomingRockets = rockets.filter(
-            r => r.x > planeTailX - 24 && r.x < planeNoseX + 290
+            r => r.x > planeTailX - 30 && r.x < planeNoseX + 340
           );
 
-          const hasThreatNearTarget = incomingRockets.some(r => Math.abs(r.y - planeTargetY) < 40);
-          const hasThreatNearCurrent = incomingRockets.some(r => Math.abs(r.y - planeY) < 36);
+          const hasThreatNearTarget = incomingRockets.some(r => Math.abs(r.y - planeTargetY) < 44);
+          const hasThreatNearCurrent = incomingRockets.some(r => Math.abs(r.y - planeY) < 42);
           if ((hasThreatNearTarget || hasThreatNearCurrent) && dodgeCooldown <= 0) {
             planeTargetY = chooseSafeEvadeY(planeY, incomingRockets, planeNoseX, planeTailX);
-            dodgeCooldown = 0.25;
+            dodgeCooldown = 0.16;
           } else if (!hasThreatNearTarget && !hasThreatNearCurrent && incomingRockets.length === 0) {
-            planeTargetY = planeBaseY + Math.sin(flightTime * 2.0) * 4;
+            const desiredBase = planeBaseY + Math.sin(flightTime * 2.0) * 4;
+            const baseClear = rockets.every(r => r.x < planeTailX - 30 || r.x > planeNoseX + 340 || Math.abs(desiredBase - r.y) >= 44);
+            if (baseClear) {
+              planeTargetY = desiredBase;
+            }
           }
 
           const prevPlaneY = planeY;
-          planeY += (planeTargetY - planeY) * Math.min(1, dt * 8.5);
+          planeY += (planeTargetY - planeY) * Math.min(1, dt * 11.5);
           planeY = Math.max(30, Math.min(fHeight - 30, planeY));
           const vy = (planeY - prevPlaneY) / Math.max(dt, 0.001);
           planePitch = Math.max(-0.28, Math.min(0.28, vy * 0.001));
