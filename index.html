@@ -421,7 +421,6 @@
       engineMasterGain.gain.exponentialRampToValueAtTime(0.11, ctx.currentTime + 0.25);
       engineMasterGain.connect(ctx.destination);
 
-      // Турбинный гул
       engineOsc = ctx.createOscillator();
       engineOsc.type = 'sawtooth';
       engineOsc.frequency.setValueAtTime(88, ctx.currentTime);
@@ -434,7 +433,6 @@
       engineFilter.connect(engineMasterGain);
       engineOsc.start();
 
-      // Низкочастотный рокот
       engineSubOsc = ctx.createOscillator();
       engineSubOsc.type = 'triangle';
       engineSubOsc.frequency.setValueAtTime(46, ctx.currentTime);
@@ -444,7 +442,6 @@
       subGain.connect(engineMasterGain);
       engineSubOsc.start();
 
-      // Шум потока воздуха
       const bufferSize = ctx.sampleRate * 2;
       const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = noiseBuffer.getChannelData(0);
@@ -507,7 +504,6 @@
       if (!ctx) return;
       const now = ctx.currentTime;
 
-      // Мощный шум взрыва с затуханием
       const duration = 0.85;
       const bufferSize = Math.floor(ctx.sampleRate * duration);
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
@@ -533,7 +529,6 @@
       gain.connect(ctx.destination);
       noise.start(now);
 
-      // Низкий удар взрыва
       const boom = ctx.createOscillator();
       boom.type = 'sine';
       boom.frequency.setValueAtTime(115, now);
@@ -554,7 +549,6 @@
       if (!ctx) return;
       const now = ctx.currentTime;
 
-      // Хлопок раскрытия купола парашюта
       const duration = 0.42;
       const bufferSize = Math.floor(ctx.sampleRate * duration);
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
@@ -816,10 +810,11 @@
     function rollFlightOutcome() {
       const won = Math.random() < 0.45;
       if (won) {
-        const target = 1.85 + Math.pow(Math.random(), 1.6) * 8.5;
+        const target = 1.65 + Math.pow(Math.random(), 1.5) * 7.5;
         return { won: true, crashPoint: Math.min(25, target) };
       } else {
-        const target = 1.08 + Math.random() * 1.35;
+        // В проигрышных раундах самолет может взорваться как рано (1.05x–1.45x), так и попозже (1.45x–2.35x)
+        const target = 1.05 + Math.random() * 1.3;
         return { won: false, crashPoint: target };
       }
     }
@@ -857,7 +852,7 @@
       paraGuy.active = false;
       rockets = [];
       particles = [];
-      rocketSpawnTimer = 0.25;
+      rocketSpawnTimer = 0.22;
       planeBaseY = fHeight * 0.52;
       planeY = planeBaseY;
       planeTargetY = planeBaseY;
@@ -1315,7 +1310,6 @@
             rocketSpawnTimer = Math.max(0.42, 1.05 - flightTime * 0.04);
           }
 
-          // Уклонение самолета от обычных ракет
           let threatRocket = null;
           for (const r of rockets) {
             if (!r.fatal && r.x > planeX - 25 && r.x < planeX + 190 && Math.abs(r.y - planeY) < 36) {
@@ -1351,7 +1345,6 @@
           planePitch = Math.cos(flightTime * 2.5) * 0.03;
         }
 
-        // Движение ракет и проверка столкновения с самолетом
         for (let i = rockets.length - 1; i >= 0; i--) {
           const r = rockets[i];
           r.x += r.vx * dt;
@@ -1363,7 +1356,6 @@
               r.y += (r.targetY - r.y) * Math.min(1, dt * 5);
             }
 
-            // Реальная проверка попадания любой ракеты в корпус самолета (если не успел увернуться)
             const hitX = Math.abs((r.x - 14) - planeX) < 34;
             const hitY = Math.abs(r.y - planeY) < 16;
             if (hitX && hitY) {
@@ -1379,7 +1371,6 @@
           }
         }
 
-        // Спуск парашютиста после нажатия "Забрать"
         if (paraGuy.active) {
           paraGuy.x += paraGuy.vx * dt;
           paraGuy.y += paraGuy.vy * dt;
@@ -1391,14 +1382,12 @@
           drawParachuteGuy(fCtx, paraGuy, flightTime);
         }
 
-        // Самолет (если не взорван)
         if (flightState !== 'crashed') {
           const speedShown = flightState === 'flying' ? Math.min(1050, 560 + flightTime * 30) : 540;
           const hasGuyOnPlane = !paraGuy.active;
           drawReferencePlaneAndGuy(fCtx, planeX, planeY, planePitch, flightTime, speedShown, hasGuyOnPlane);
         }
 
-        // Частицы взрыва
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.x += p.vx * dt;
