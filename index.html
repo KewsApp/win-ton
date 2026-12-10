@@ -634,7 +634,7 @@
     let isWalletConnected = false;
     let isDepositFlow = false;
 
-    // Накопитель прибыли дома (владельца): помогает удерживать плюс
+    // Накопитель прибыли дома (владельца)
     let houseProfitAccumulator = 0;
 
     // ═══ ЗВУКОВОЙ ДВИЖОК (Web Audio API) ═══
@@ -1011,7 +1011,7 @@
     let flightBet = 0;
     let flightMultiplier = 1.00;
     let flightDistance = 0;
-    let flightCrashPoint = 1.65;
+    let flightCrashPoint = 1.45;
     let flightWillWin = false;
     let flightTime = 0;
     let planeBaseY = 115;
@@ -1075,22 +1075,21 @@
     }
     initFlightBackdrop();
 
-    // Проигрыши чуть чаще выигрышей (~38% шанс долететь выше среднего, ~62% срыв на 1.18x–2.10x),
-    // чтобы баланс нельзя было легко разгонять бесконечно, но и проигрыши не были постоянными.
+    // В самолете чуть убавили шансы (~30% шанс комфортного прохода, ~70% срыв на 1.12x–1.72x)
     function rollFlightOutcome(betAmount) {
-      let winChance = 0.38;
+      let winChance = 0.30;
       if (houseProfitAccumulator < -betAmount * 1.5) {
-        winChance = 0.30;
-      } else if (houseProfitAccumulator > betAmount * 4.5) {
-        winChance = 0.44;
+        winChance = 0.24;
+      } else if (houseProfitAccumulator > betAmount * 5.0) {
+        winChance = 0.36;
       }
 
       const won = Math.random() < winChance;
       if (won) {
-        const target = 1.65 + Math.pow(Math.random(), 1.9) * 3.2;
-        return { won: true, crashPoint: Math.min(8.5, target) };
+        const target = 1.55 + Math.pow(Math.random(), 2.1) * 2.6;
+        return { won: true, crashPoint: Math.min(6.5, target) };
       } else {
-        const target = 1.18 + Math.random() * 0.92;
+        const target = 1.12 + Math.random() * 0.60;
         return { won: false, crashPoint: target };
       }
     }
@@ -1128,7 +1127,7 @@
       paraGuy.active = false;
       rockets = [];
       particles = [];
-      rocketSpawnTimer = 0.38;
+      rocketSpawnTimer = 0.35;
       planeBaseY = fHeight * 0.52;
       planeY = planeBaseY;
       planeTargetY = planeBaseY;
@@ -1690,14 +1689,14 @@
     let towerFailedFloor = -1;
     let towerPlan = [];
 
-    // Проигрыши немного чаще выигрышей: базовый шанс пройти этаж 68% на 1-м и падает быстрее,
-    // чтобы игроки не могли легко разгонять баланс, но и проигрывали без перебора.
+    // В башне чуть прибавили шансы: базовая вероятность прохода 73% на 1-м этаже с плавным снижением,
+    // проигрыши всё равно остаются чаще выигрышей на дальних этажах.
     function generateTowerPlan(betAmount) {
       const plan = [];
       for (let f = 0; f < TOWER_FLOORS; f++) {
-        let baseSafeProb = Math.max(0.38, 0.68 - f * 0.085);
+        let baseSafeProb = Math.max(0.43, 0.73 - f * 0.075);
         if (houseProfitAccumulator < -betAmount * 1.5) {
-          baseSafeProb -= 0.07;
+          baseSafeProb -= 0.06;
         } else if (houseProfitAccumulator > betAmount * 4.5) {
           baseSafeProb += 0.05;
         }
