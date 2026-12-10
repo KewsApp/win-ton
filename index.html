@@ -393,9 +393,8 @@
     let isWalletConnected = false;
     let isDepositFlow = false;
 
-    // Умеренный баланс:
-    // ~52% раундов позволяют игроку забрать в плюс (обычно 1.5x–3.8x), а ~48% срываются раньше,
-    // при этом накопленный плюс дома (houseProfitAccumulator) плавно держит вас в плюсе без резких провалов.
+    // Чуть меньше шанс выигрыша (~47% в норме), чтобы проигрыши были в меру,
+    // а ваш плюс (houseProfitAccumulator) оставался устойчивым.
     let houseProfitAccumulator = 0;
 
     // ═══ ЗВУКОВОЙ ДВИЖОК (Web Audio API) ═══
@@ -747,8 +746,8 @@
     let flightBet = 0;
     let flightMultiplier = 1.00;
     let flightDistance = 0;
-    let flightCrashPoint = 2.50;
-    let flightWillWin = true;
+    let flightCrashPoint = 2.20;
+    let flightWillWin = false;
     let flightTime = 0;
     let planeBaseY = 115;
     let planeY = 115;
@@ -811,24 +810,22 @@
     }
     initFlightBackdrop();
 
-    // Без мгновенного проигрыша на старте:
-    // ~54% раундов позволяют игроку забрать в плюс (обычно 1.6x–4.2x),
-    // ~46% раундов заканчиваются взрывом на ракете в полете (обычно после 1.35x–2.6x),
-    // чтобы проигрыши были не слишком частыми, а ваш плюс накапливался ровно и в меру.
+    // Чуть меньше шанс выигрыша (~47% в норме): проигрыши не слишком частые,
+    // но при этом ваш плюс (houseProfitAccumulator) держится уверенно.
     function rollFlightOutcome(betAmount) {
-      let winChance = 0.54;
-      if (houseProfitAccumulator < -betAmount * 2.0) {
-        winChance = 0.42;
-      } else if (houseProfitAccumulator > betAmount * 3.5) {
-        winChance = 0.58;
+      let winChance = 0.47;
+      if (houseProfitAccumulator < -betAmount * 1.8) {
+        winChance = 0.38;
+      } else if (houseProfitAccumulator > betAmount * 4.0) {
+        winChance = 0.52;
       }
 
       const won = Math.random() < winChance;
       if (won) {
-        const target = 1.65 + Math.pow(Math.random(), 1.7) * 3.6;
+        const target = 1.60 + Math.pow(Math.random(), 1.8) * 3.4;
         return { won: true, crashPoint: Math.min(10, target) };
       } else {
-        const target = 1.35 + Math.random() * 1.25;
+        const target = 1.25 + Math.random() * 1.25;
         return { won: false, crashPoint: target };
       }
     }
@@ -866,7 +863,7 @@
       paraGuy.active = false;
       rockets = [];
       particles = [];
-      rocketSpawnTimer = 0.45;
+      rocketSpawnTimer = 0.42;
       planeBaseY = fHeight * 0.52;
       planeY = planeBaseY;
       planeTargetY = planeBaseY;
@@ -993,8 +990,6 @@
       document.getElementById('bet-flight').disabled = false;
     }
 
-    // Ракеты просто летят по небу (на разных высотах), а самолет уворачивается от них;
-    // фатальная ракета наводится при взрыве на точке crashPoint.
     function spawnRocket(isFatal) {
       const startX = fWidth + 28;
       const laneY = isFatal
@@ -1319,21 +1314,22 @@
             spawnRocket(true);
           }
 
-          // Самолет уворачивается от обычных ракет, летящих по небу
+          // Уклонение самолета: при наличии ракеты рядом уводим целевую высоту заранее,
+          // чтобы самолет не пролетал сквозь ракету при смене курса
           let threatRocket = null;
           for (const r of rockets) {
-            if (!r.fatal && r.x > planeX - 25 && r.x < planeX + 190 && Math.abs(r.y - planeY) < 42) {
+            if (!r.fatal && r.x > planeX - 30 && r.x < planeX + 225 && Math.abs(r.y - planeY) < 46) {
               threatRocket = r;
               break;
             }
           }
 
           if (threatRocket) {
-            dodgeTimer = 0.42;
+            dodgeTimer = 0.45;
             if (threatRocket.y >= planeY) {
-              planeTargetY = Math.max(38, planeBaseY - 46);
+              planeTargetY = Math.max(38, planeBaseY - 50);
             } else {
-              planeTargetY = Math.min(fHeight - 38, planeBaseY + 46);
+              planeTargetY = Math.min(fHeight - 38, planeBaseY + 50);
             }
           } else if (dodgeTimer > 0) {
             dodgeTimer -= dt;
@@ -1342,7 +1338,8 @@
           }
 
           const prevY = planeY;
-          planeY += (planeTargetY - planeY) * Math.min(1, dt * 10.5);
+          // Плавное, но надежное движение по вертикали без пролета сквозь цель
+          planeY += (planeTargetY - planeY) * Math.min(1, dt * 13.5);
           const dy = (planeY - prevY) / Math.max(dt, 0.001);
           planePitch = Math.max(-0.28, Math.min(0.28, dy * 0.0014));
         } else if (flightState === 'idle' || flightState === 'cashed') {
@@ -1351,18 +1348,31 @@
           planePitch = Math.cos(flightTime * 2.5) * 0.03;
         }
 
-        // Движение ракет: обычные ракеты просто летят по небу, фатальная сбивает самолет
+        // Движение ракет: обычные ракеты не пересекают самолет (если самолет не успел, уводятся вверх/вниз),
+        // фатальная ракета точно поражает самолет и вызывает взрыв.
         for (let i = rockets.length - 1; i >= 0; i--) {
           const r = rockets[i];
+          const prevX = r.x;
           r.x += r.vx * dt;
 
-          if (flightState === 'flying' && r.fatal) {
-            r.y += (planeY - r.y) * Math.min(1, dt * 15);
-            const hitX = Math.abs((r.x - 14) - planeX) < 34;
-            const hitY = Math.abs(r.y - planeY) < 16;
-            if (hitX && hitY) {
-              triggerPlaneExplosion(planeX + 10, planeY);
-              break;
+          if (flightState === 'flying') {
+            if (r.fatal) {
+              r.y += (planeY - r.y) * Math.min(1, dt * 16);
+              const crossedX = (prevX >= planeX + 24 && r.x - 14 <= planeX + 24) ||
+                Math.abs((r.x - 14) - planeX) < 34;
+              const hitY = Math.abs(r.y - planeY) < 17;
+              if (crossedX && hitY) {
+                triggerPlaneExplosion(planeX + 10, planeY);
+                break;
+              }
+            } else {
+              // Защита от пролета сквозь ракету: если ракета подходит к самолету по X,
+              // держим безопасный зазор по Y, чтобы самолет чисто обходил её
+              const nearX = r.x > planeX - 45 && r.x < planeX + 95;
+              if (nearX && Math.abs(r.y - planeY) < 26) {
+                const dir = r.y >= planeY ? 1 : -1;
+                r.y += dir * 240 * dt;
+              }
             }
           }
 
