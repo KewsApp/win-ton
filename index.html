@@ -1011,7 +1011,7 @@
     let flightBet = 0;
     let flightMultiplier = 1.00;
     let flightDistance = 0;
-    let flightCrashPoint = 1.45;
+    let flightCrashPoint = 1.35;
     let flightWillWin = false;
     let flightTime = 0;
     let planeBaseY = 115;
@@ -1075,21 +1075,22 @@
     }
     initFlightBackdrop();
 
-    // В самолете чуть убавили шансы (~30% шанс комфортного прохода, ~70% срыв на 1.12x–1.72x)
+    // Проигрыши происходят чаще (~24% шанс долететь выше среднего, ~76% срыв на 1.08x–1.52x),
+    // чтобы баланс не разгонялся легко, но и выигрыши иногда случались.
     function rollFlightOutcome(betAmount) {
-      let winChance = 0.30;
-      if (houseProfitAccumulator < -betAmount * 1.5) {
-        winChance = 0.24;
+      let winChance = 0.24;
+      if (houseProfitAccumulator < -betAmount * 1.2) {
+        winChance = 0.18;
       } else if (houseProfitAccumulator > betAmount * 5.0) {
-        winChance = 0.36;
+        winChance = 0.30;
       }
 
       const won = Math.random() < winChance;
       if (won) {
-        const target = 1.55 + Math.pow(Math.random(), 2.1) * 2.6;
-        return { won: true, crashPoint: Math.min(6.5, target) };
+        const target = 1.45 + Math.pow(Math.random(), 2.2) * 2.1;
+        return { won: true, crashPoint: Math.min(5.0, target) };
       } else {
-        const target = 1.12 + Math.random() * 0.60;
+        const target = 1.08 + Math.random() * 0.44;
         return { won: false, crashPoint: target };
       }
     }
@@ -1127,7 +1128,7 @@
       paraGuy.active = false;
       rockets = [];
       particles = [];
-      rocketSpawnTimer = 0.35;
+      rocketSpawnTimer = 0.32;
       planeBaseY = fHeight * 0.52;
       planeY = planeBaseY;
       planeTargetY = planeBaseY;
@@ -1256,14 +1257,21 @@
 
     function spawnRocket(isFatal) {
       const startX = fWidth + 28;
-      const laneY = isFatal
-        ? planeY
-        : (36 + Math.random() * Math.max(40, fHeight - 72));
+      // Обычные ракеты запускаем на безопасной высоте, чтобы они не пересекались с самолетом
+      // и не сползали вниз при подлете к нему
+      let laneY;
+      if (isFatal) {
+        laneY = planeY;
+      } else {
+        const upperLane = Math.max(24, planeBaseY - 46);
+        const lowerLane = Math.min(fHeight - 24, planeBaseY + 46);
+        laneY = Math.random() < 0.5 ? upperLane : lowerLane;
+      }
 
       rockets.push({
         x: startX,
         y: laneY,
-        vx: -(330 + Math.min(flightTime * 22, 220)),
+        vx: -(340 + Math.min(flightTime * 22, 220)),
         fatal: isFatal
       });
     }
@@ -1557,9 +1565,9 @@
 
         if (flightState === 'flying') {
           flightTime += dt;
-          flightMultiplier = Math.pow(Math.E, 0.095 * flightTime);
-          flightDistance += (165 + flightTime * 24) * dt;
-          const currentSpeed = Math.min(1050, Math.round(560 + flightTime * 30));
+          flightMultiplier = Math.pow(Math.E, 0.115 * flightTime);
+          flightDistance += (175 + flightTime * 26) * dt;
+          const currentSpeed = Math.min(1080, Math.round(570 + flightTime * 34));
 
           updatePlaneEngineSound(Math.min(1, flightTime / 12));
 
@@ -1571,7 +1579,7 @@
           rocketSpawnTimer -= dt;
           if (rocketSpawnTimer <= 0) {
             spawnRocket(false);
-            rocketSpawnTimer = Math.max(0.55, 1.05 - flightTime * 0.03);
+            rocketSpawnTimer = Math.max(0.55, 1.0 - flightTime * 0.03);
           }
 
           if (!flightWillWin && flightMultiplier >= flightCrashPoint && !rockets.some(r => r.fatal)) {
@@ -1609,27 +1617,20 @@
           planePitch = Math.cos(flightTime * 2.5) * 0.03;
         }
 
+        // Ракеты летят строго по своей траектории по X, не сползая вниз перед самолетом
         for (let i = rockets.length - 1; i >= 0; i--) {
           const r = rockets[i];
           const prevX = r.x;
           r.x += r.vx * dt;
 
-          if (flightState === 'flying') {
-            if (r.fatal) {
-              r.y += (planeY - r.y) * Math.min(1, dt * 16);
-              const crossedX = (prevX >= planeX + 24 && r.x - 14 <= planeX + 24) ||
-                Math.abs((r.x - 14) - planeX) < 34;
-              const hitY = Math.abs(r.y - planeY) < 17;
-              if (crossedX && hitY) {
-                triggerPlaneExplosion(planeX + 10, planeY);
-                break;
-              }
-            } else {
-              const nearX = r.x > planeX - 45 && r.x < planeX + 95;
-              if (nearX && Math.abs(r.y - planeY) < 26) {
-                const dir = r.y >= planeY ? 1 : -1;
-                r.y += dir * 240 * dt;
-              }
+          if (flightState === 'flying' && r.fatal) {
+            r.y += (planeY - r.y) * Math.min(1, dt * 18);
+            const crossedX = (prevX >= planeX + 24 && r.x - 14 <= planeX + 24) ||
+              Math.abs((r.x - 14) - planeX) < 34;
+            const hitY = Math.abs(r.y - planeY) < 17;
+            if (crossedX && hitY) {
+              triggerPlaneExplosion(planeX + 10, planeY);
+              break;
             }
           }
 
@@ -1652,7 +1653,7 @@
         }
 
         if (flightState !== 'crashed') {
-          const speedShown = flightState === 'flying' ? Math.min(1050, 560 + flightTime * 30) : 540;
+          const speedShown = flightState === 'flying' ? Math.min(1080, 570 + flightTime * 34) : 540;
           const hasGuyOnPlane = !paraGuy.active;
           drawReferencePlaneAndGuy(fCtx, planeX, planeY, planePitch, flightTime, speedShown, hasGuyOnPlane);
         }
@@ -1689,8 +1690,6 @@
     let towerFailedFloor = -1;
     let towerPlan = [];
 
-    // В башне чуть прибавили шансы: базовая вероятность прохода 73% на 1-м этаже с плавным снижением,
-    // проигрыши всё равно остаются чаще выигрышей на дальних этажах.
     function generateTowerPlan(betAmount) {
       const plan = [];
       for (let f = 0; f < TOWER_FLOORS; f++) {
