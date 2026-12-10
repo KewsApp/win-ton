@@ -634,9 +634,6 @@
     let isWalletConnected = false;
     let isDepositFlow = false;
 
-    // Накопитель прибыли дома (владельца)
-    let houseProfitAccumulator = 0;
-
     // ═══ ЗВУКОВОЙ ДВИЖОК (Web Audio API) ═══
     let audioCtx = null;
     let engineOsc = null;
@@ -1011,7 +1008,7 @@
     let flightBet = 0;
     let flightMultiplier = 1.00;
     let flightDistance = 0;
-    let flightCrashPoint = 1.35;
+    let flightCrashPoint = 1.40;
     let flightWillWin = false;
     let flightTime = 0;
     let planeBaseY = 115;
@@ -1075,22 +1072,14 @@
     }
     initFlightBackdrop();
 
-    // Проигрыши происходят чаще (~24% шанс долететь выше среднего, ~76% срыв на 1.08x–1.52x),
-    // чтобы баланс не разгонялся легко, но и выигрыши иногда случались.
-    function rollFlightOutcome(betAmount) {
-      let winChance = 0.24;
-      if (houseProfitAccumulator < -betAmount * 1.2) {
-        winChance = 0.18;
-      } else if (houseProfitAccumulator > betAmount * 5.0) {
-        winChance = 0.30;
-      }
-
-      const won = Math.random() < winChance;
+    // Ровно 34% шанс на выигрыш в самолете
+    function rollFlightOutcome() {
+      const won = Math.random() < 0.34;
       if (won) {
-        const target = 1.45 + Math.pow(Math.random(), 2.2) * 2.1;
-        return { won: true, crashPoint: Math.min(5.0, target) };
+        const target = 1.45 + Math.pow(Math.random(), 2.0) * 2.2;
+        return { won: true, crashPoint: Math.min(5.2, target) };
       } else {
-        const target = 1.08 + Math.random() * 0.44;
+        const target = 1.08 + Math.random() * 0.45;
         return { won: false, crashPoint: target };
       }
     }
@@ -1116,7 +1105,7 @@
       balance -= inputVal;
       updateBalance();
 
-      const outcome = rollFlightOutcome(inputVal);
+      const outcome = rollFlightOutcome();
       flightBet = inputVal;
       flightMultiplier = 1.00;
       flightDistance = 0;
@@ -1156,7 +1145,6 @@
       playParachuteDeploySound();
 
       const winAmount = flightBet * flightMultiplier;
-      houseProfitAccumulator -= (winAmount - flightBet);
       balance += winAmount;
       updateBalance();
 
@@ -1206,7 +1194,6 @@
     function triggerPlaneExplosion(px, py) {
       if (flightState === 'crashed') return;
       flightState = 'crashed';
-      houseProfitAccumulator += flightBet;
       stopPlaneEngineSound();
       playExplosionSound();
 
@@ -1257,21 +1244,21 @@
 
     function spawnRocket(isFatal) {
       const startX = fWidth + 28;
-      // Обычные ракеты запускаем на безопасной высоте, чтобы они не пересекались с самолетом
-      // и не сползали вниз при подлете к нему
+      // Обычные ракеты запускаем строго вдали от коридора самолета,
+      // чтобы самолет не летел сквозь них и они не сползали вниз
       let laneY;
       if (isFatal) {
         laneY = planeY;
       } else {
-        const upperLane = Math.max(24, planeBaseY - 46);
-        const lowerLane = Math.min(fHeight - 24, planeBaseY + 46);
+        const upperLane = Math.max(22, planeBaseY - 62);
+        const lowerLane = Math.min(fHeight - 22, planeBaseY + 62);
         laneY = Math.random() < 0.5 ? upperLane : lowerLane;
       }
 
       rockets.push({
         x: startX,
         y: laneY,
-        vx: -(340 + Math.min(flightTime * 22, 220)),
+        vx: -(350 + Math.min(flightTime * 22, 220)),
         fatal: isFatal
       });
     }
@@ -1586,48 +1573,28 @@
             spawnRocket(true);
           }
 
-          let threatRocket = null;
-          for (const r of rockets) {
-            if (!r.fatal && r.x > planeX - 30 && r.x < planeX + 225 && Math.abs(r.y - planeY) < 46) {
-              threatRocket = r;
-              break;
-            }
-          }
-
-          if (threatRocket) {
-            dodgeTimer = 0.45;
-            if (threatRocket.y >= planeY) {
-              planeTargetY = Math.max(38, planeBaseY - 50);
-            } else {
-              planeTargetY = Math.min(fHeight - 38, planeBaseY + 50);
-            }
-          } else if (dodgeTimer > 0) {
-            dodgeTimer -= dt;
-          } else {
-            planeTargetY = planeBaseY + Math.sin(flightTime * 2.3) * 8;
-          }
-
+          // Самолет держит плавный полет без пролета сквозь ракеты
+          planeTargetY = planeBaseY + Math.sin(flightTime * 2.3) * 6;
           const prevY = planeY;
-          planeY += (planeTargetY - planeY) * Math.min(1, dt * 13.5);
+          planeY += (planeTargetY - planeY) * Math.min(1, dt * 12);
           const dy = (planeY - prevY) / Math.max(dt, 0.001);
-          planePitch = Math.max(-0.28, Math.min(0.28, dy * 0.0014));
+          planePitch = Math.max(-0.24, Math.min(0.24, dy * 0.0012));
         } else if (flightState === 'idle' || flightState === 'cashed') {
           flightTime += dt;
           planeY = planeBaseY + Math.sin(flightTime * 2.5) * 6;
           planePitch = Math.cos(flightTime * 2.5) * 0.03;
         }
 
-        // Ракеты летят строго по своей траектории по X, не сползая вниз перед самолетом
         for (let i = rockets.length - 1; i >= 0; i--) {
           const r = rockets[i];
           const prevX = r.x;
           r.x += r.vx * dt;
 
           if (flightState === 'flying' && r.fatal) {
-            r.y += (planeY - r.y) * Math.min(1, dt * 18);
+            r.y += (planeY - r.y) * Math.min(1, dt * 20);
             const crossedX = (prevX >= planeX + 24 && r.x - 14 <= planeX + 24) ||
               Math.abs((r.x - 14) - planeX) < 34;
-            const hitY = Math.abs(r.y - planeY) < 17;
+            const hitY = Math.abs(r.y - planeY) < 18;
             if (crossedX && hitY) {
               triggerPlaneExplosion(planeX + 10, planeY);
               break;
@@ -1690,16 +1657,11 @@
     let towerFailedFloor = -1;
     let towerPlan = [];
 
-    function generateTowerPlan(betAmount) {
+    // Чуть снизили вероятность проигрыша на каждом этаже (прям маленько)
+    function generateTowerPlan() {
       const plan = [];
       for (let f = 0; f < TOWER_FLOORS; f++) {
-        let baseSafeProb = Math.max(0.43, 0.73 - f * 0.075);
-        if (houseProfitAccumulator < -betAmount * 1.5) {
-          baseSafeProb -= 0.06;
-        } else if (houseProfitAccumulator > betAmount * 4.5) {
-          baseSafeProb += 0.05;
-        }
-
+        const baseSafeProb = Math.max(0.47, 0.765 - f * 0.068);
         plan.push({
           safeProb: baseSafeProb,
           mineCol: Math.floor(Math.random() * 3),
@@ -1815,7 +1777,7 @@
       towerBet = betVal;
       towerCurrentFloor = 0;
       towerFailedFloor = -1;
-      towerPlan = generateTowerPlan(betVal);
+      towerPlan = generateTowerPlan();
       towerActive = true;
       return true;
     }
@@ -1856,7 +1818,6 @@
           towerLocked = true;
           renderTowerShaft();
           const finalWin = towerBet * TOWER_MULTS[TOWER_FLOORS - 1];
-          houseProfitAccumulator -= (finalWin - towerBet);
           balance += finalWin;
           updateBalance();
 
@@ -1874,7 +1835,6 @@
         floorData.mineCol = colIdx;
         towerFailedFloor = floorIdx;
         towerLocked = true;
-        houseProfitAccumulator += towerBet;
         playExplosionSound();
         renderTowerShaft();
 
@@ -1896,7 +1856,6 @@
 
       const mult = TOWER_MULTS[towerCurrentFloor - 1];
       const winAmount = towerBet * mult;
-      houseProfitAccumulator -= (winAmount - towerBet);
       balance += winAmount;
       updateBalance();
       playParachuteDeploySound();
