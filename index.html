@@ -393,8 +393,8 @@
     let isWalletConnected = false;
     let isDepositFlow = false;
 
-    // Чуть меньше шанс выигрыша (~47% в норме), чтобы проигрыши были в меру,
-    // а ваш плюс (houseProfitAccumulator) оставался устойчивым.
+    // Проигрыши чуть чаще (~55% проигрышей / ~45% выигрышей в норме):
+    // не слишком часто, но ваш плюс (houseProfitAccumulator) растёт стабильнее.
     let houseProfitAccumulator = 0;
 
     // ═══ ЗВУКОВОЙ ДВИЖОК (Web Audio API) ═══
@@ -746,7 +746,7 @@
     let flightBet = 0;
     let flightMultiplier = 1.00;
     let flightDistance = 0;
-    let flightCrashPoint = 2.20;
+    let flightCrashPoint = 2.00;
     let flightWillWin = false;
     let flightTime = 0;
     let planeBaseY = 115;
@@ -810,22 +810,22 @@
     }
     initFlightBackdrop();
 
-    // Чуть меньше шанс выигрыша (~47% в норме): проигрыши не слишком частые,
-    // но при этом ваш плюс (houseProfitAccumulator) держится уверенно.
+    // Проигрыши чуть чаще (~44% шанс выигрыша в норме): в меру частые срывы на 1.20x–2.35x,
+    // при этом выигрышные раунды дают забрать в плюс (обычно 1.55x–4.5x).
     function rollFlightOutcome(betAmount) {
-      let winChance = 0.47;
-      if (houseProfitAccumulator < -betAmount * 1.8) {
-        winChance = 0.38;
-      } else if (houseProfitAccumulator > betAmount * 4.0) {
-        winChance = 0.52;
+      let winChance = 0.44;
+      if (houseProfitAccumulator < -betAmount * 1.5) {
+        winChance = 0.35;
+      } else if (houseProfitAccumulator > betAmount * 4.5) {
+        winChance = 0.50;
       }
 
       const won = Math.random() < winChance;
       if (won) {
-        const target = 1.60 + Math.pow(Math.random(), 1.8) * 3.4;
+        const target = 1.55 + Math.pow(Math.random(), 1.8) * 3.2;
         return { won: true, crashPoint: Math.min(10, target) };
       } else {
-        const target = 1.25 + Math.random() * 1.25;
+        const target = 1.20 + Math.random() * 1.15;
         return { won: false, crashPoint: target };
       }
     }
@@ -1314,8 +1314,6 @@
             spawnRocket(true);
           }
 
-          // Уклонение самолета: при наличии ракеты рядом уводим целевую высоту заранее,
-          // чтобы самолет не пролетал сквозь ракету при смене курса
           let threatRocket = null;
           for (const r of rockets) {
             if (!r.fatal && r.x > planeX - 30 && r.x < planeX + 225 && Math.abs(r.y - planeY) < 46) {
@@ -1338,7 +1336,6 @@
           }
 
           const prevY = planeY;
-          // Плавное, но надежное движение по вертикали без пролета сквозь цель
           planeY += (planeTargetY - planeY) * Math.min(1, dt * 13.5);
           const dy = (planeY - prevY) / Math.max(dt, 0.001);
           planePitch = Math.max(-0.28, Math.min(0.28, dy * 0.0014));
@@ -1348,8 +1345,6 @@
           planePitch = Math.cos(flightTime * 2.5) * 0.03;
         }
 
-        // Движение ракет: обычные ракеты не пересекают самолет (если самолет не успел, уводятся вверх/вниз),
-        // фатальная ракета точно поражает самолет и вызывает взрыв.
         for (let i = rockets.length - 1; i >= 0; i--) {
           const r = rockets[i];
           const prevX = r.x;
@@ -1366,8 +1361,6 @@
                 break;
               }
             } else {
-              // Защита от пролета сквозь ракету: если ракета подходит к самолету по X,
-              // держим безопасный зазор по Y, чтобы самолет чисто обходил её
               const nearX = r.x > planeX - 45 && r.x < planeX + 95;
               if (nearX && Math.abs(r.y - planeY) < 26) {
                 const dir = r.y >= planeY ? 1 : -1;
