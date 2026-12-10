@@ -80,7 +80,7 @@
   .main-btn:active { transform: scale(0.95); }
 
   /* --- ВЕРХНЯЯ ПАНЕЛЬ --- */
-  .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
   .balance-box { 
     background: rgba(0, 243, 255, 0.05); border: 1px solid var(--neon-cyan); 
     padding: 8px 16px; border-radius: 12px; display: flex; align-items: center; gap: 8px; 
@@ -129,11 +129,11 @@
   .bet-input-group { 
     display: flex; align-items: center; background: rgba(255,255,255,0.03); 
     border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; 
-    padding: 5px 20px; margin-bottom: 20px; 
+    padding: 4px 18px; margin-bottom: 14px; 
   }
   .bet-input-group input { 
-    background: none; border: none; color: #fff; font-size: 18px; 
-    font-weight: 900; outline: none; width: 100%; padding: 12px 0; 
+    background: none; border: none; color: #fff; font-size: 17px; 
+    font-weight: 900; outline: none; width: 100%; padding: 10px 0; 
     user-select: text; -webkit-user-select: text;
   }
   .bet-input-group span { color: var(--neon-cyan); font-weight: 900; font-size: 16px; }
@@ -235,6 +235,193 @@
   .flight-action-btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
+    transform: none;
+  }
+
+  /* --- БАШНЯ (TOWER) --- */
+  .tower-shell {
+    position: relative;
+    width: 100%;
+    height: 315px;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    box-shadow: 0 0 30px rgba(0, 243, 255, 0.16), inset 0 0 28px rgba(0, 0, 0, 0.7);
+    background: linear-gradient(180deg, #040b1d 0%, #091d45 55%, #112a5c 100%);
+    display: flex;
+    flex-direction: column;
+  }
+  .tower-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: rgba(5, 9, 20, 0.65);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.18);
+    backdrop-filter: blur(6px);
+    z-index: 4;
+  }
+  .tower-floor-badge {
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--neon-cyan);
+    letter-spacing: 0.5px;
+  }
+  .tower-pot-badge {
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--neon-green);
+    text-shadow: 0 0 10px rgba(57, 255, 20, 0.45);
+  }
+  .tower-viewport {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    padding: 10px 12px;
+  }
+  .tower-shaft {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-start;
+    gap: 7px;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.03) 0px,
+        rgba(255, 255, 255, 0.03) 2px,
+        transparent 2px,
+        transparent 44px
+      );
+  }
+  .tower-floor {
+    display: grid;
+    grid-template-columns: 44px repeat(3, 1fr);
+    gap: 7px;
+    align-items: stretch;
+    height: 36px;
+    border-radius: 10px;
+    padding: 3px 6px 3px 4px;
+    background: linear-gradient(90deg, rgba(16, 28, 54, 0.72), rgba(10, 18, 36, 0.55));
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    transition: all 0.25s ease;
+    position: relative;
+  }
+  .tower-floor.active-floor {
+    border-color: var(--neon-cyan);
+    background: linear-gradient(90deg, rgba(0, 243, 255, 0.14), rgba(13, 27, 58, 0.85));
+    box-shadow: 0 0 18px rgba(0, 243, 255, 0.24), inset 0 0 12px rgba(0, 243, 255, 0.12);
+  }
+  .tower-floor.cleared-floor {
+    border-color: rgba(57, 255, 20, 0.35);
+    background: rgba(57, 255, 20, 0.05);
+  }
+  .tower-floor.failed-floor {
+    border-color: var(--neon-pink);
+    box-shadow: 0 0 20px rgba(255, 0, 85, 0.45);
+    animation: floorShake 0.35s ease;
+  }
+  @keyframes floorShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+  .floor-meta {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    line-height: 1.05;
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    padding-right: 4px;
+  }
+  .floor-num {
+    font-size: 9px;
+    font-weight: 800;
+    color: #8a9bb0;
+  }
+  .floor-mult {
+    font-size: 11px;
+    font-weight: 900;
+    color: #fff;
+    margin-top: 2px;
+  }
+  .tower-floor.active-floor .floor-mult {
+    color: var(--neon-cyan);
+    text-shadow: 0 0 8px var(--neon-cyan);
+  }
+  .tower-floor.cleared-floor .floor-mult {
+    color: var(--neon-green);
+  }
+  .tower-block {
+    position: relative;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(0, 0, 0, 0.35) 100%),
+      linear-gradient(135deg, #1a2c4e 0%, #0d172c 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 8px rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: default;
+    transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.25s ease;
+    overflow: hidden;
+  }
+  .tower-floor.active-floor .tower-block {
+    cursor: pointer;
+    border-color: rgba(0, 243, 255, 0.55);
+    background:
+      linear-gradient(180deg, rgba(0, 243, 255, 0.24) 0%, rgba(0, 243, 255, 0.05) 55%, rgba(0, 0, 0, 0.35) 100%),
+      linear-gradient(135deg, #153563 0%, #0a1933 100%);
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+  .tower-floor.active-floor .tower-block:active {
+    transform: scale(0.95);
+  }
+  .tower-block.safe-open {
+    background: linear-gradient(135deg, rgba(57, 255, 20, 0.28), rgba(10, 46, 22, 0.85));
+    border-color: var(--neon-green);
+    box-shadow: 0 0 14px rgba(57, 255, 20, 0.35);
+  }
+  .tower-block.mine-open {
+    background: linear-gradient(135deg, rgba(255, 0, 85, 0.45), rgba(65, 6, 26, 0.92));
+    border-color: var(--neon-pink);
+    box-shadow: 0 0 18px rgba(255, 0, 85, 0.65);
+  }
+  .tower-block.dim-reveal {
+    opacity: 0.45;
+  }
+  .tower-controls {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: center;
+  }
+  .tower-take-btn {
+    padding: 16px 18px;
+    border-radius: 14px;
+    border: none;
+    background: var(--neon-green);
+    color: #000;
+    font-weight: 900;
+    font-size: 14px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 0 22px rgba(57, 255, 20, 0.45);
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tower-take-btn:active { transform: scale(0.96); }
+  .tower-take-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    box-shadow: none;
     transform: none;
   }
 
@@ -353,10 +540,40 @@
     <button class="flight-action-btn takeoff" id="flight-btn" onclick="handleFlightAction()">Взлет</button>
   </div>
 
+  <!-- БАШНЯ -->
+  <div class="screen" id="screen-tower">
+    <div class="top-bar">
+      <div class="balance-box">
+        <span class="balance-amount" id="balanceTower">0.00</span>
+        <span class="balance-currency">TON</span>
+      </div>
+      <button class="deposit-btn" onclick="openDeposit()">Пополнить</button>
+    </div>
+
+    <div class="tower-shell">
+      <div class="tower-topbar">
+        <span class="tower-floor-badge" id="tower-floor-label">ЭТАЖ 1 / 6</span>
+        <span class="tower-pot-badge" id="tower-pot-label">КУШ: 0.00 TON</span>
+      </div>
+      <div class="tower-viewport">
+        <div class="tower-shaft" id="tower-shaft"></div>
+      </div>
+    </div>
+
+    <div class="tower-controls">
+      <div class="bet-input-group" style="margin-bottom: 0;">
+        <input type="number" id="bet-tower" value="0.1" step="0.1" min="0.1" placeholder="0.1">
+        <span>TON</span>
+      </div>
+      <button class="tower-take-btn" id="tower-take-btn" onclick="cashoutTower()" disabled>Забрать</button>
+    </div>
+  </div>
+
   <!-- МЕНЮ -->
   <div class="nav-bar">
     <div class="nav-item active" onclick="switchTab('roulette', this)"><div class="nav-icon">🎲</div>Рулетка</div>
     <div class="nav-item" onclick="switchTab('flight', this)"><div class="nav-icon">✈️</div>Полет</div>
+    <div class="nav-item" onclick="switchTab('tower', this)"><div class="nav-icon">🗼</div>Башня</div>
   </div>
 
   <!-- МОДАЛКА ВЫИГРЫША -->
@@ -393,8 +610,7 @@
     let isWalletConnected = false;
     let isDepositFlow = false;
 
-    // Проигрыши чуть чаще (~55% проигрышей / ~45% выигрышей в норме):
-    // не слишком часто, но ваш плюс (houseProfitAccumulator) растёт стабильнее.
+    // Сбалансированный плюс дома при умеренных частых успехах игроков
     let houseProfitAccumulator = 0;
 
     // ═══ ЗВУКОВОЙ ДВИЖОК (Web Audio API) ═══
@@ -583,6 +799,26 @@
       noise.start(now);
     }
 
+    function playStepCrystalSound(floorIdx) {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      const baseFreq = 440 + floorIdx * 65;
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.12);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    }
+
     // Снег
     setInterval(() => {
       const s = document.createElement('div');
@@ -598,6 +834,8 @@
       document.getElementById('balance').textContent = balance.toFixed(2);
       const b3 = document.getElementById('balance3');
       if (b3) b3.textContent = balance.toFixed(2);
+      const bt = document.getElementById('balanceTower');
+      if (bt) bt.textContent = balance.toFixed(2);
     }
     updateBalance();
 
@@ -616,6 +854,9 @@
         resizeFlightCanvas();
       } else {
         stopPlaneEngineSound();
+      }
+      if (tab === 'tower') {
+        renderTowerShaft();
       }
     }
 
@@ -746,7 +987,7 @@
     let flightBet = 0;
     let flightMultiplier = 1.00;
     let flightDistance = 0;
-    let flightCrashPoint = 2.00;
+    let flightCrashPoint = 1.85;
     let flightWillWin = false;
     let flightTime = 0;
     let planeBaseY = 115;
@@ -810,22 +1051,22 @@
     }
     initFlightBackdrop();
 
-    // Проигрыши чуть чаще (~44% шанс выигрыша в норме): в меру частые срывы на 1.20x–2.35x,
-    // при этом выигрышные раунды дают забрать в плюс (обычно 1.55x–4.5x).
+    // Проигрыши чуть чаще выигрышей (~42% шанс выигрыша в норме):
+    // игроки всё равно забирают в меру часто, а дом уходит в плюс немного чаще.
     function rollFlightOutcome(betAmount) {
-      let winChance = 0.44;
+      let winChance = 0.42;
       if (houseProfitAccumulator < -betAmount * 1.5) {
-        winChance = 0.35;
+        winChance = 0.34;
       } else if (houseProfitAccumulator > betAmount * 4.5) {
-        winChance = 0.50;
+        winChance = 0.47;
       }
 
       const won = Math.random() < winChance;
       if (won) {
-        const target = 1.55 + Math.pow(Math.random(), 1.8) * 3.2;
+        const target = 1.65 + Math.pow(Math.random(), 1.8) * 3.5;
         return { won: true, crashPoint: Math.min(10, target) };
       } else {
-        const target = 1.20 + Math.random() * 1.15;
+        const target = 1.22 + Math.random() * 1.2;
         return { won: false, crashPoint: target };
       }
     }
@@ -1413,6 +1654,228 @@
 
       requestAnimationFrame(updateAndDrawFlight);
     }
+
+    // ═══ БАШНЯ (TOWER) ═══
+    const TOWER_FLOORS = 6;
+    const TOWER_MULTS = [1.32, 1.75, 2.35, 3.20, 4.45, 6.20];
+
+    let towerActive = false;
+    let towerLocked = false;
+    let towerBet = 0;
+    let towerCurrentFloor = 0; // 0..5
+    let towerFailedFloor = -1;
+    let towerPlan = [];
+
+    function generateTowerPlan(betAmount) {
+      const plan = [];
+      for (let f = 0; f < TOWER_FLOORS; f++) {
+        let baseSafeProb = Math.max(0.46, 0.78 - f * 0.06);
+        if (houseProfitAccumulator < -betAmount * 2.0) {
+          baseSafeProb -= 0.08;
+        } else if (houseProfitAccumulator > betAmount * 4.0) {
+          baseSafeProb += 0.06;
+        }
+
+        plan.push({
+          safeProb: baseSafeProb,
+          mineCol: Math.floor(Math.random() * 3),
+          chosenCol: -1,
+          resolved: false,
+          isSafe: false
+        });
+      }
+      return plan;
+    }
+
+    function renderTowerShaft() {
+      const shaft = document.getElementById('tower-shaft');
+      if (!shaft) return;
+      shaft.innerHTML = '';
+
+      for (let f = 0; f < TOWER_FLOORS; f++) {
+        const floorEl = document.createElement('div');
+        floorEl.className = 'tower-floor';
+
+        const isCurrent = towerActive && !towerLocked && f === towerCurrentFloor;
+        const isCleared = f < towerCurrentFloor || (!towerActive && towerCurrentFloor > 0 && f < towerCurrentFloor);
+        const isFailed = f === towerFailedFloor;
+
+        if (isCurrent) floorEl.classList.add('active-floor');
+        if (isCleared) floorEl.classList.add('cleared-floor');
+        if (isFailed) floorEl.classList.add('failed-floor');
+
+        const meta = document.createElement('div');
+        meta.className = 'floor-meta';
+        meta.innerHTML = `<span class="floor-num">#${f + 1}</span><span class="floor-mult">x${TOWER_MULTS[f].toFixed(2)}</span>`;
+        floorEl.appendChild(meta);
+
+        const floorData = towerPlan[f];
+
+        for (let c = 0; c < 3; c++) {
+          const block = document.createElement('div');
+          block.className = 'tower-block';
+
+          if (floorData && floorData.resolved) {
+            if (c === floorData.chosenCol) {
+              if (floorData.isSafe) {
+                block.classList.add('safe-open');
+                block.textContent = '❄️';
+              } else {
+                block.classList.add('mine-open');
+                block.textContent = '💥';
+              }
+            } else if (!floorData.isSafe && c === floorData.mineCol) {
+              block.classList.add('mine-open', 'dim-reveal');
+              block.textContent = '💣';
+            } else {
+              block.classList.add('dim-reveal');
+              block.textContent = '❄️';
+            }
+          } else if (isCurrent) {
+            block.textContent = '🧊';
+            block.onclick = () => selectTowerBlock(f, c);
+          } else if (isCleared) {
+            block.textContent = '✦';
+          } else {
+            block.textContent = '•';
+          }
+
+          floorEl.appendChild(block);
+        }
+
+        shaft.appendChild(floorEl);
+      }
+
+      const floorLabel = document.getElementById('tower-floor-label');
+      const potLabel = document.getElementById('tower-pot-label');
+      const takeBtn = document.getElementById('tower-take-btn');
+      const betInput = document.getElementById('bet-tower');
+
+      if (!towerActive) {
+        floorLabel.textContent = 'ВЫБЕРИТЕ БЛОК ВНИЗУ';
+        potLabel.textContent = 'КУШ: 0.00 TON';
+        takeBtn.disabled = true;
+        takeBtn.textContent = 'Забрать';
+        betInput.disabled = false;
+      } else {
+        const shownFloor = Math.min(TOWER_FLOORS, towerCurrentFloor + 1);
+        floorLabel.textContent = `ЭТАЖ ${shownFloor} / ${TOWER_FLOORS}`;
+        const currentPot = towerCurrentFloor > 0 ? towerBet * TOWER_MULTS[towerCurrentFloor - 1] : 0;
+        potLabel.textContent = `КУШ: ${currentPot.toFixed(2)} TON`;
+        takeBtn.disabled = towerCurrentFloor === 0 || towerLocked;
+        takeBtn.textContent = towerCurrentFloor > 0
+          ? `Забрать ${currentPot.toFixed(2)}`
+          : 'Забрать';
+        betInput.disabled = true;
+      }
+    }
+
+    function selectTowerBlock(floorIdx, colIdx) {
+      if (towerLocked) return;
+      ensureAudioContext();
+
+      if (!towerActive) {
+        const betVal = parseFloat(document.getElementById('bet-tower').value.replace(',', '.'));
+        if (isNaN(betVal) || betVal < 0.1) {
+          alert('Минимальная ставка 0.1 TON');
+          return;
+        }
+        if (balance < betVal) {
+          alert('Недостаточно средств');
+          return;
+        }
+        balance -= betVal;
+        updateBalance();
+        towerBet = betVal;
+        towerCurrentFloor = 0;
+        towerFailedFloor = -1;
+        towerPlan = generateTowerPlan(betVal);
+        towerActive = true;
+      }
+
+      if (floorIdx !== towerCurrentFloor) return;
+
+      const floorData = towerPlan[floorIdx];
+      const survived = Math.random() < floorData.safeProb;
+
+      floorData.resolved = true;
+      floorData.chosenCol = colIdx;
+      floorData.isSafe = survived;
+
+      if (survived) {
+        if (floorData.mineCol === colIdx) {
+          floorData.mineCol = (colIdx + 1) % 3;
+        }
+        towerCurrentFloor++;
+        playStepCrystalSound(floorIdx);
+
+        if (towerCurrentFloor >= TOWER_FLOORS) {
+          towerLocked = true;
+          renderTowerShaft();
+          const finalWin = towerBet * TOWER_MULTS[TOWER_FLOORS - 1];
+          houseProfitAccumulator -= (finalWin - towerBet);
+          balance += finalWin;
+          updateBalance();
+
+          setTimeout(() => {
+            document.getElementById('winTitle').textContent = 'ВЕРШИНА ВЗЯТА!';
+            document.getElementById('winTitle').style.color = 'var(--neon-green)';
+            document.getElementById('winText').innerHTML = `Вы прошли все <b>${TOWER_FLOORS}</b> этажей!<br>Множитель: <b>x${TOWER_MULTS[TOWER_FLOORS - 1].toFixed(2)}</b><br><br>Выигрыш: <b>${finalWin.toFixed(2)} TON</b>`;
+            document.getElementById('winModal').style.display = 'flex';
+            resetTowerRound();
+          }, 550);
+        } else {
+          renderTowerShaft();
+        }
+      } else {
+        floorData.mineCol = colIdx;
+        towerFailedFloor = floorIdx;
+        towerLocked = true;
+        houseProfitAccumulator += towerBet;
+        playExplosionSound();
+        renderTowerShaft();
+
+        const lostFloorNum = floorIdx + 1;
+        setTimeout(() => {
+          document.getElementById('winTitle').textContent = 'ЛОВУШКА!';
+          document.getElementById('winTitle').style.color = 'var(--neon-pink)';
+          document.getElementById('winText').innerHTML = `Обвал на <b>${lostFloorNum}</b> этаже!<br>Потеряно: <b>${towerBet.toFixed(2)} TON</b>`;
+          document.getElementById('winModal').style.display = 'flex';
+          resetTowerRound();
+        }, 700);
+      }
+    }
+
+    function cashoutTower() {
+      if (!towerActive || towerLocked || towerCurrentFloor <= 0) return;
+      ensureAudioContext();
+      towerLocked = true;
+
+      const mult = TOWER_MULTS[towerCurrentFloor - 1];
+      const winAmount = towerBet * mult;
+      houseProfitAccumulator -= (winAmount - towerBet);
+      balance += winAmount;
+      updateBalance();
+      playParachuteDeploySound();
+
+      const clearedCount = towerCurrentFloor;
+      document.getElementById('winTitle').textContent = 'КУШ ЗАБРАН!';
+      document.getElementById('winTitle').style.color = 'var(--neon-green)';
+      document.getElementById('winText').innerHTML = `Пройдено этажей: <b>${clearedCount}</b><br>Множитель: <b>x${mult.toFixed(2)}</b><br><br>Выигрыш: <b>${winAmount.toFixed(2)} TON</b>`;
+      document.getElementById('winModal').style.display = 'flex';
+      resetTowerRound();
+    }
+
+    function resetTowerRound() {
+      towerActive = false;
+      towerLocked = false;
+      towerCurrentFloor = 0;
+      towerFailedFloor = -1;
+      towerPlan = [];
+      renderTowerShaft();
+    }
+
+    renderTowerShaft();
 
     window.addEventListener('resize', resizeFlightCanvas);
     requestAnimationFrame(updateAndDrawFlight);
