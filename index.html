@@ -393,8 +393,9 @@
     let isWalletConnected = false;
     let isDepositFlow = false;
 
-    // Умеренный баланс математики раундов:
-    // Игроки забирают в ~48% раундов (в меру часто), а хозяин (вы) регулярно уходит в + за счет высоких иксов и взрывов на 1.15x-2.4x.
+    // Умеренный баланс:
+    // ~52% раундов позволяют игроку забрать в плюс (обычно 1.5x–3.8x), а ~48% срываются раньше,
+    // при этом накопленный плюс дома (houseProfitAccumulator) плавно держит вас в плюсе без резких провалов.
     let houseProfitAccumulator = 0;
 
     // ═══ ЗВУКОВОЙ ДВИЖОК (Web Audio API) ═══
@@ -746,8 +747,8 @@
     let flightBet = 0;
     let flightMultiplier = 1.00;
     let flightDistance = 0;
-    let flightCrashPoint = 2.00;
-    let flightWillWin = false;
+    let flightCrashPoint = 2.50;
+    let flightWillWin = true;
     let flightTime = 0;
     let planeBaseY = 115;
     let planeY = 115;
@@ -810,23 +811,24 @@
     }
     initFlightBackdrop();
 
-    // Сбалансированный исход:
-    // ~48% раундов позволяют игроку забрать в + (обычно 1.5x–4.5x), ~52% срываются раньше,
-    // чтобы и у игроков были победы в меру, и банк (вы) регулярно оставался в плюсе.
+    // Без мгновенного проигрыша на старте:
+    // ~54% раундов позволяют игроку забрать в плюс (обычно 1.6x–4.2x),
+    // ~46% раундов заканчиваются взрывом на ракете в полете (обычно после 1.35x–2.6x),
+    // чтобы проигрыши были не слишком частыми, а ваш плюс накапливался ровно и в меру.
     function rollFlightOutcome(betAmount) {
-      let winChance = 0.48;
-      if (houseProfitAccumulator < -betAmount * 2.5) {
-        winChance = 0.36;
-      } else if (houseProfitAccumulator > betAmount * 4) {
-        winChance = 0.54;
+      let winChance = 0.54;
+      if (houseProfitAccumulator < -betAmount * 2.0) {
+        winChance = 0.42;
+      } else if (houseProfitAccumulator > betAmount * 3.5) {
+        winChance = 0.58;
       }
 
       const won = Math.random() < winChance;
       if (won) {
-        const target = 1.55 + Math.pow(Math.random(), 1.8) * 3.8;
-        return { won: true, crashPoint: Math.min(12, target) };
+        const target = 1.65 + Math.pow(Math.random(), 1.7) * 3.6;
+        return { won: true, crashPoint: Math.min(10, target) };
       } else {
-        const target = 1.12 + Math.random() * 1.15;
+        const target = 1.35 + Math.random() * 1.25;
         return { won: false, crashPoint: target };
       }
     }
@@ -864,7 +866,7 @@
       paraGuy.active = false;
       rockets = [];
       particles = [];
-      rocketSpawnTimer = 0.18;
+      rocketSpawnTimer = 0.45;
       planeBaseY = fHeight * 0.52;
       planeY = planeBaseY;
       planeTargetY = planeBaseY;
@@ -991,14 +993,18 @@
       document.getElementById('bet-flight').disabled = false;
     }
 
-    function spawnRocket(planeX, isFatal) {
+    // Ракеты просто летят по небу (на разных высотах), а самолет уворачивается от них;
+    // фатальная ракета наводится при взрыве на точке crashPoint.
+    function spawnRocket(isFatal) {
       const startX = fWidth + 28;
-      const spawnY = planeY + (Math.random() - 0.5) * 14;
+      const laneY = isFatal
+        ? planeY
+        : (36 + Math.random() * Math.max(40, fHeight - 72));
 
       rockets.push({
         x: startX,
-        y: spawnY,
-        vx: -(540 + Math.min(flightTime * 28, 320)),
+        y: laneY,
+        vx: -(330 + Math.min(flightTime * 22, 220)),
         fatal: isFatal
       });
     }
@@ -1305,27 +1311,29 @@
 
           rocketSpawnTimer -= dt;
           if (rocketSpawnTimer <= 0) {
-            const shouldCrash = !flightWillWin && flightMultiplier >= flightCrashPoint * 0.88;
-            const hasFatalRocket = rockets.some(r => r.fatal);
-            const spawnFatal = shouldCrash && !hasFatalRocket;
-            spawnRocket(planeX, spawnFatal);
-            rocketSpawnTimer = Math.max(0.34, 0.88 - flightTime * 0.04);
+            spawnRocket(false);
+            rocketSpawnTimer = Math.max(0.55, 1.05 - flightTime * 0.03);
           }
 
+          if (!flightWillWin && flightMultiplier >= flightCrashPoint && !rockets.some(r => r.fatal)) {
+            spawnRocket(true);
+          }
+
+          // Самолет уворачивается от обычных ракет, летящих по небу
           let threatRocket = null;
           for (const r of rockets) {
-            if (!r.fatal && r.x > planeX - 20 && r.x < planeX + 205 && Math.abs(r.y - planeY) < 38) {
+            if (!r.fatal && r.x > planeX - 25 && r.x < planeX + 190 && Math.abs(r.y - planeY) < 42) {
               threatRocket = r;
               break;
             }
           }
 
           if (threatRocket) {
-            dodgeTimer = 0.36;
+            dodgeTimer = 0.42;
             if (threatRocket.y >= planeY) {
-              planeTargetY = Math.max(40, planeBaseY - 48);
+              planeTargetY = Math.max(38, planeBaseY - 46);
             } else {
-              planeTargetY = Math.min(fHeight - 40, planeBaseY + 48);
+              planeTargetY = Math.min(fHeight - 38, planeBaseY + 46);
             }
           } else if (dodgeTimer > 0) {
             dodgeTimer -= dt;
@@ -1334,30 +1342,22 @@
           }
 
           const prevY = planeY;
-          planeY += (planeTargetY - planeY) * Math.min(1, dt * 9.5);
+          planeY += (planeTargetY - planeY) * Math.min(1, dt * 10.5);
           const dy = (planeY - prevY) / Math.max(dt, 0.001);
-          planePitch = Math.max(-0.26, Math.min(0.26, dy * 0.0013));
-
-          if (!flightWillWin && flightMultiplier >= flightCrashPoint && !rockets.some(r => r.fatal)) {
-            spawnRocket(planeX, true);
-          }
+          planePitch = Math.max(-0.28, Math.min(0.28, dy * 0.0014));
         } else if (flightState === 'idle' || flightState === 'cashed') {
           flightTime += dt;
           planeY = planeBaseY + Math.sin(flightTime * 2.5) * 6;
           planePitch = Math.cos(flightTime * 2.5) * 0.03;
         }
 
+        // Движение ракет: обычные ракеты просто летят по небу, фатальная сбивает самолет
         for (let i = rockets.length - 1; i >= 0; i--) {
           const r = rockets[i];
           r.x += r.vx * dt;
 
-          if (flightState === 'flying') {
-            if (r.fatal) {
-              r.y += (planeY - r.y) * Math.min(1, dt * 15);
-            } else if (r.x > planeX + 45) {
-              r.y += (planeY - r.y) * Math.min(1, dt * 6.5);
-            }
-
+          if (flightState === 'flying' && r.fatal) {
+            r.y += (planeY - r.y) * Math.min(1, dt * 15);
             const hitX = Math.abs((r.x - 14) - planeX) < 34;
             const hitY = Math.abs(r.y - planeY) < 16;
             if (hitX && hitY) {
