@@ -678,6 +678,110 @@
     color: var(--neon-green);
   }
 
+  /* --- ВЫВОД --- */
+  .panel-card {
+    background: rgba(10, 18, 36, 0.85);
+    border: 1px solid rgba(0, 243, 255, 0.28);
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 0 24px rgba(0, 243, 255, 0.1), inset 0 0 20px rgba(0, 0, 0, 0.45);
+  }
+  .panel-title {
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--neon-cyan);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .panel-sub {
+    font-size: 12px;
+    font-weight: 600;
+    color: #8a9bb0;
+    margin-bottom: 14px;
+    line-height: 1.4;
+  }
+  .field-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    color: #b8d4ff;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .field-input {
+    width: 100%;
+    padding: 13px 14px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(0, 243, 255, 0.3);
+    color: #fff;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    outline: none;
+    margin-bottom: 12px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .field-input:focus {
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.25);
+  }
+  .action-primary-btn {
+    width: 100%;
+    padding: 15px;
+    border-radius: 14px;
+    border: none;
+    background: var(--neon-green);
+    color: #000;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 900;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    cursor: pointer;
+    box-shadow: 0 0 20px rgba(57, 255, 20, 0.35);
+    transition: all 0.2s;
+  }
+  .action-primary-btn:active { transform: scale(0.97); }
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .history-item {
+    background: rgba(5, 9, 20, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 11px 12px;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .history-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 900;
+    margin-bottom: 4px;
+  }
+  .history-amount {
+    color: var(--neon-green);
+    font-size: 12px;
+  }
+  .history-meta {
+    color: #8a9bb0;
+    font-weight: 700;
+    word-break: break-all;
+  }
+  .history-wallet {
+    color: var(--neon-cyan);
+    font-weight: 800;
+    word-break: break-all;
+  }
+
   /* --- МЕНЮ --- */
   .nav-bar { 
     position: fixed; bottom: 0; left: 0; width: 100%; height: 82px; 
@@ -685,14 +789,15 @@
     border-top: 1px solid rgba(255,255,255,0.06); display: flex; 
     justify-content: space-around; align-items: center; z-index: 1000; 
     padding-bottom: env(safe-area-inset-bottom); 
+    overflow-x: auto;
   }
   .nav-item { 
     display: flex; flex-direction: column; align-items: center; 
-    color: #5a6b7c; font-size: 9px; font-weight: 800; gap: 5px; cursor: pointer; 
-    transition: all 0.2s; flex: 1; text-align: center;
+    color: #5a6b7c; font-size: 8px; font-weight: 800; gap: 4px; cursor: pointer; 
+    transition: all 0.2s; min-width: 44px; flex: 1; text-align: center;
   }
   .nav-item.active { color: var(--neon-cyan); transform: translateY(-3px); filter: drop-shadow(0 0 8px var(--neon-cyan)); }
-  .nav-icon { font-size: 20px; }
+  .nav-icon { font-size: 18px; }
 
   /* --- МОДАЛКИ --- */
   .modal { 
@@ -929,6 +1034,56 @@
     <button class="tower-play-btn" id="ice-play-btn" onclick="startIceRound()">Выйти на лед</button>
   </div>
 
+  <!-- ВЫВОД -->
+  <div class="screen" id="screen-withdraw">
+    <div class="top-bar">
+      <div class="balance-box">
+        <span class="balance-amount" id="balanceWithdraw">0.00</span>
+        <span class="balance-currency">TON</span>
+      </div>
+      <button class="deposit-btn" onclick="openDeposit()">Пополнить</button>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-title">Вывод</div>
+      <div class="panel-sub">Сеть: <b>TON</b> • Минимальная сумма вывода: <b>3.00 TON</b></div>
+
+      <label class="field-label" for="withdraw-wallet">Адрес криптокошелька (сеть TON)</label>
+      <input type="text" class="field-input" id="withdraw-wallet" placeholder="UQ... или EQ...">
+
+      <label class="field-label" for="withdraw-amount">Сумма вывода (от 3 TON)</label>
+      <input type="number" class="field-input" id="withdraw-amount" value="3.0" min="3" step="0.1" placeholder="3.0">
+
+      <button class="action-primary-btn" onclick="submitWithdraw()">Заказать вывод</button>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-title">Мои заявки на вывод</div>
+      <div class="history-list" id="withdraw-history-list"></div>
+    </div>
+  </div>
+
+  <!-- АДМИН -->
+  <div class="screen" id="screen-admin">
+    <div class="top-bar">
+      <div class="balance-box">
+        <span class="balance-amount" id="balanceAdmin">0.00</span>
+        <span class="balance-currency">TON</span>
+      </div>
+      <button class="deposit-btn" onclick="openDeposit()">Пополнить</button>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-title">История депозитов</div>
+      <div class="panel-sub">Отправитель (TON-кошелёк), сумма и ID аккаунта</div>
+
+      <label class="field-label" for="admin-search">Поиск по словам, адресу или буквам</label>
+      <input type="text" class="field-input" id="admin-search" oninput="renderDepositHistory()" placeholder="Например: UQ..., 849201, 1.5...">
+
+      <div class="history-list" id="deposit-history-list"></div>
+    </div>
+  </div>
+
   <!-- МЕНЮ -->
   <div class="nav-bar">
     <div class="nav-item active" onclick="switchTab('roulette', this)"><div class="nav-icon">🎲</div>Рулетка</div>
@@ -937,6 +1092,8 @@
     <div class="nav-item" onclick="switchTab('hilo', this)"><div class="nav-icon">🃏</div>Б/М</div>
     <div class="nav-item" onclick="switchTab('laser', this)"><div class="nav-icon">🔫</div>Тир</div>
     <div class="nav-item" onclick="switchTab('ice', this)"><div class="nav-icon">🧊</div>Лед</div>
+    <div class="nav-item" onclick="switchTab('withdraw', this)"><div class="nav-icon">💸</div>Вывод</div>
+    <div class="nav-item" onclick="switchTab('admin', this)"><div class="nav-icon">🛡️</div>Админ</div>
   </div>
 
   <!-- МОДАЛКА ВЫИГРЫША -->
@@ -971,7 +1128,39 @@
     const TON_OPERATOR = 'UQAcWYfex49EGLbZCODd4Qi93yGxAdsvc8u7sVzqZTTIXOP2';
     let balance = 1.0;
     let isWalletConnected = false;
+    let connectedWalletAddress = '';
     let isDepositFlow = false;
+
+    const currentAccountId = (() => {
+      try {
+        const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+        if (tgUser && tgUser.id) return String(tgUser.id);
+      } catch (_) {}
+      return 'ACC-' + Math.floor(100000 + Math.random() * 900000);
+    })();
+
+    let depositHistory = [
+      {
+        accountId: '8492014',
+        senderWallet: 'UQC7kP9mR2xV4nL8wQ1zT6yB3hF5jD9sA2eG7kM4pN8vX1cZ',
+        amount: 2.50,
+        time: '11.12.2026 14:22'
+      },
+      {
+        accountId: '5190842',
+        senderWallet: 'EQD2mN8xL5pR1tY9wC4vB7nK3jH6gF2sA8dE1qW5zX9mT4r',
+        amount: 1.20,
+        time: '11.12.2026 15:05'
+      },
+      {
+        accountId: currentAccountId,
+        senderWallet: 'UQBt3xK9mL2pQ7wR5vN8yC1zF4hJ6gD2sA9eB3tM7kP5xW1',
+        amount: 1.00,
+        time: '11.12.2026 15:40'
+      }
+    ];
+
+    let withdrawHistory = [];
 
     // ═══ ЗВУКОВОЙ ДВИЖОК (Web Audio API) ═══
     let audioCtx = null;
@@ -1282,17 +1471,22 @@
     }, 200);
 
     function updateBalance() {
-      document.getElementById('balance').textContent = balance.toFixed(2);
+      const formatted = balance.toFixed(2);
+      document.getElementById('balance').textContent = formatted;
       const b3 = document.getElementById('balance3');
-      if (b3) b3.textContent = balance.toFixed(2);
+      if (b3) b3.textContent = formatted;
       const bt = document.getElementById('balanceTower');
-      if (bt) bt.textContent = balance.toFixed(2);
+      if (bt) bt.textContent = formatted;
       const bh = document.getElementById('balanceHilo');
-      if (bh) bh.textContent = balance.toFixed(2);
+      if (bh) bh.textContent = formatted;
       const bl = document.getElementById('balanceLaser');
-      if (bl) bl.textContent = balance.toFixed(2);
+      if (bl) bl.textContent = formatted;
       const bi = document.getElementById('balanceIce');
-      if (bi) bi.textContent = balance.toFixed(2);
+      if (bi) bi.textContent = formatted;
+      const bw = document.getElementById('balanceWithdraw');
+      if (bw) bw.textContent = formatted;
+      const ba = document.getElementById('balanceAdmin');
+      if (ba) ba.textContent = formatted;
     }
     updateBalance();
 
@@ -1326,6 +1520,12 @@
         resizeIceCanvas();
         updateIceHUD();
       }
+      if (tab === 'withdraw') {
+        renderWithdrawHistory();
+      }
+      if (tab === 'admin') {
+        renderDepositHistory();
+      }
     }
 
     function closeModal(id) { document.getElementById(id).style.display = 'none'; }
@@ -1347,14 +1547,28 @@
     tonConnectUI.onStatusChange((wallet) => {
       if (wallet) {
         isWalletConnected = true;
+        connectedWalletAddress = (wallet.account && wallet.account.address) ? wallet.account.address : '';
+        if (connectedWalletAddress) {
+          const wInput = document.getElementById('withdraw-wallet');
+          if (wInput && !wInput.value.trim()) {
+            wInput.value = connectedWalletAddress;
+          }
+        }
         if (isDepositFlow) {
           document.getElementById('depositAmountModal').style.display = 'flex';
           isDepositFlow = false;
         }
       } else {
         isWalletConnected = false;
+        connectedWalletAddress = '';
       }
     });
+
+    function formatNowTime() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
 
     async function sendDeposit() {
       const amount = parseFloat(document.getElementById('depositAmount').value);
@@ -1370,7 +1584,20 @@
           validUntil: Math.floor(Date.now() / 1000) + 600,
           messages: [{ address: TON_OPERATOR, amount: nanoAmount }]
         });
-        
+
+        const senderAddr =
+          (tonConnectUI.account && tonConnectUI.account.address) ||
+          connectedWalletAddress ||
+          'UQ_SENDER_WALLET_NOT_EXPOSED';
+
+        depositHistory.unshift({
+          accountId: currentAccountId,
+          senderWallet: senderAddr,
+          amount,
+          time: formatNowTime()
+        });
+        renderDepositHistory();
+
         balance += amount;
         updateBalance();
         closeModal('depositAmountModal');
@@ -1382,6 +1609,104 @@
       } catch(e) {
         alert('Ошибка: ' + e.message);
       }
+    }
+
+    // ═══ ВЫВОД И ИСТОРИЯ ДЕПОЗИТОВ (АДМИН) ═══
+    function isValidTonAddress(addr) {
+      const trimmed = (addr || '').trim();
+      if (/^(EQ|UQ)[A-Za-z0-9_-]{46}$/.test(trimmed)) return true;
+      if (/^-?[01]:[0-9a-fA-F]{64}$/.test(trimmed)) return true;
+      return false;
+    }
+
+    function submitWithdraw() {
+      ensureAudioContext();
+      const walletInput = document.getElementById('withdraw-wallet');
+      const amountInput = document.getElementById('withdraw-amount');
+
+      const wallet = walletInput.value.trim();
+      const amount = parseFloat(String(amountInput.value).replace(',', '.'));
+
+      if (!isValidTonAddress(wallet)) {
+        alert('Введите корректный адрес криптокошелька в сети TON (EQ... или UQ...)');
+        return;
+      }
+      if (isNaN(amount) || amount < 3) {
+        alert('Минимальная сумма вывода — 3 TON');
+        return;
+      }
+      if (balance < amount) {
+        alert('Недостаточно средств на балансе');
+        return;
+      }
+
+      balance -= amount;
+      updateBalance();
+
+      withdrawHistory.unshift({
+        id: 'WD-' + Math.floor(100000 + Math.random() * 900000),
+        accountId: currentAccountId,
+        wallet,
+        amount,
+        status: 'В обработке',
+        time: formatNowTime()
+      });
+
+      renderWithdrawHistory();
+      playStepCrystalSound(4);
+
+      document.getElementById('winTitle').textContent = 'ВЫВОД ОФОРМЛЕН';
+      document.getElementById('winTitle').style.color = 'var(--neon-green)';
+      document.getElementById('winText').innerHTML = `Сумма: <b>${amount.toFixed(2)} TON</b><br>Сеть: <b>TON</b><br>Кошелёк: <b>${wallet}</b>`;
+      document.getElementById('winModal').style.display = 'flex';
+    }
+
+    function renderWithdrawHistory() {
+      const list = document.getElementById('withdraw-history-list');
+      if (!list) return;
+      if (withdrawHistory.length === 0) {
+        list.innerHTML = `<div class="history-item"><div class="history-meta">Заявок на вывод пока нет</div></div>`;
+        return;
+      }
+      list.innerHTML = withdrawHistory.map(item => `
+        <div class="history-item">
+          <div class="history-top">
+            <span>${item.id} • ${item.status}</span>
+            <span class="history-amount">-${item.amount.toFixed(2)} TON</span>
+          </div>
+          <div class="history-wallet">TON: ${item.wallet}</div>
+          <div class="history-meta">ID аккаунта: ${item.accountId} • ${item.time}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderDepositHistory() {
+      const list = document.getElementById('deposit-history-list');
+      const searchInput = document.getElementById('admin-search');
+      if (!list) return;
+
+      const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+      const filtered = depositHistory.filter(entry => {
+        if (!query) return true;
+        const haystack = `${entry.accountId} ${entry.senderWallet} ${entry.amount.toFixed(2)} ${entry.amount} ${entry.time}`.toLowerCase();
+        return haystack.includes(query);
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="history-item"><div class="history-meta">Ничего не найдено по запросу «${query}»</div></div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(entry => `
+        <div class="history-item">
+          <div class="history-top">
+            <span>ID аккаунта: ${entry.accountId}</span>
+            <span class="history-amount">+${entry.amount.toFixed(2)} TON</span>
+          </div>
+          <div class="history-wallet">Отправитель: ${entry.senderWallet}</div>
+          <div class="history-meta">${entry.time}</div>
+        </div>
+      `).join('');
     }
 
     // ═══ РУЛЕТКА ═══
@@ -3823,6 +4148,8 @@
     renderHiLoUI();
     updateLaserHUD();
     updateIceHUD();
+    renderWithdrawHistory();
+    renderDepositHistory();
 
     window.addEventListener('resize', () => {
       resizeFlightCanvas();
