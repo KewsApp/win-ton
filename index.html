@@ -863,29 +863,6 @@
     box-shadow: 0 0 14px rgba(255, 42, 157, 0.35);
   }
   .btn-approve:active, .btn-reject:active { transform: scale(0.96); }
-  .role-switch-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  .role-btn {
-    padding: 10px;
-    border-radius: 10px;
-    border: 1px solid rgba(192,75,255,0.25);
-    background: rgba(11,4,24,0.6);
-    color: #b794d6;
-    font-family: 'Montserrat', sans-serif;
-    font-weight: 800;
-    font-size: 11px;
-    cursor: pointer;
-  }
-  .role-btn.active {
-    border-color: var(--neon-cyan);
-    color: #fff;
-    background: rgba(176, 38, 255, 0.25);
-    box-shadow: 0 0 14px rgba(176, 38, 255, 0.35);
-  }
 
   /* --- МЕНЮ --- */
   .nav-bar { 
@@ -1188,17 +1165,8 @@
     </div>
 
     <div class="panel-card">
-      <div class="panel-title">Режим проверки доступа</div>
-      <div class="panel-sub">Админ ID: <b>8571568686</b>. Переключайте роль для проверки видимости панели и заявок:</div>
-      <div class="role-switch-row">
-        <button class="role-btn active" id="role-btn-admin" onclick="setActiveRoleId('8571568686')">Админ (8571568686)</button>
-        <button class="role-btn" id="role-btn-player" onclick="setActiveRoleId('900111222')">Игрок (900111222)</button>
-      </div>
-    </div>
-
-    <div class="panel-card">
       <div class="panel-title">Выдать баланс по ID</div>
-      <div class="panel-sub">Стартовый баланс у всех <b>0.00 TON</b>. Укажите ID игрока и сумму выдачи — баланс сразу увидит игрок на своём экране:</div>
+      <div class="panel-sub">Стартовый баланс у всех <b>0.00 TON</b>. Укажите ID игрока и сумму выдачи:</div>
 
       <label class="field-label" for="admin-grant-id">ID игрока</label>
       <input type="text" class="field-input" id="admin-grant-id" placeholder="Например: 900111222">
@@ -1280,7 +1248,6 @@
     const STORAGE_KEY_WITHDRAWS = 'neon_winter_withdraws_v1';
     const STORAGE_KEY_DEPOSITS = 'neon_winter_deposits_v1';
     const STORAGE_KEY_BALANCES = 'neon_winter_balances_v2';
-    const STORAGE_KEY_ROLE_OVERRIDE = 'neon_winter_role_id_v1';
 
     // Генерация гирлянды
     const garland = document.getElementById('garland');
@@ -1295,17 +1262,12 @@
     let connectedWalletAddress = '';
     let isDepositFlow = false;
 
-    const realAccountId = (() => {
+    function getCurrentAccountId() {
       try {
         const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
         if (tgUser && tgUser.id) return String(tgUser.id);
       } catch (_) {}
-      return '8571568686';
-    })();
-
-    function getCurrentAccountId() {
-      const savedOverride = localStorage.getItem(STORAGE_KEY_ROLE_OVERRIDE);
-      return savedOverride || realAccountId;
+      return ADMIN_ACCOUNT_ID;
     }
 
     function isAdminUser() {
@@ -1814,22 +1776,6 @@
 
       const accLabel = document.getElementById('withdraw-account-id');
       if (accLabel) accLabel.textContent = getCurrentAccountId();
-
-      const btnAdmin = document.getElementById('role-btn-admin');
-      const btnPlayer = document.getElementById('role-btn-player');
-      if (btnAdmin && btnPlayer) {
-        btnAdmin.classList.toggle('active', allowed);
-        btnPlayer.classList.toggle('active', !allowed);
-      }
-    }
-
-    function setActiveRoleId(newRoleId) {
-      localStorage.setItem(STORAGE_KEY_ROLE_OVERRIDE, String(newRoleId));
-      balance = getUserBalance(getCurrentAccountId());
-      updateBalance();
-      applyRoleVisibility();
-      renderWithdrawSection();
-      renderAdminSection();
     }
 
     updateBalance();
