@@ -678,7 +678,7 @@
     color: var(--neon-green);
   }
 
-  /* --- ВЫВОД --- */
+  /* --- ВЫВОД И АДМИН --- */
   .panel-card {
     background: rgba(10, 18, 36, 0.85);
     border: 1px solid rgba(0, 243, 255, 0.28);
@@ -766,10 +766,12 @@
     align-items: center;
     font-weight: 900;
     margin-bottom: 4px;
+    gap: 8px;
   }
   .history-amount {
     color: var(--neon-green);
     font-size: 12px;
+    white-space: nowrap;
   }
   .history-meta {
     color: #8a9bb0;
@@ -780,6 +782,95 @@
     color: var(--neon-cyan);
     font-weight: 800;
     word-break: break-all;
+  }
+  .status-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+  .status-pending {
+    background: rgba(0, 243, 255, 0.14);
+    color: var(--neon-cyan);
+    border: 1px solid rgba(0, 243, 255, 0.4);
+  }
+  .status-approved {
+    background: rgba(57, 255, 20, 0.16);
+    color: var(--neon-green);
+    border: 1px solid rgba(57, 255, 20, 0.45);
+  }
+  .status-rejected {
+    background: rgba(255, 0, 85, 0.18);
+    color: var(--neon-pink);
+    border: 1px solid rgba(255, 0, 85, 0.45);
+  }
+  .reject-reason-box {
+    margin-top: 6px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: rgba(255, 0, 85, 0.12);
+    border: 1px solid rgba(255, 0, 85, 0.35);
+    color: #ffd1e0;
+    font-weight: 700;
+    font-size: 11px;
+    word-break: break-word;
+  }
+  .admin-actions-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn-approve {
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    background: var(--neon-green);
+    color: #000;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 900;
+    font-size: 12px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 0 14px rgba(57, 255, 20, 0.35);
+  }
+  .btn-reject {
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    background: var(--neon-pink);
+    color: #fff;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 900;
+    font-size: 12px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 0 14px rgba(255, 0, 85, 0.35);
+  }
+  .btn-approve:active, .btn-reject:active { transform: scale(0.96); }
+  .role-switch-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .role-btn {
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(0,0,0,0.4);
+    color: #8a9bb0;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .role-btn.active {
+    border-color: var(--neon-cyan);
+    color: var(--neon-cyan);
+    background: rgba(0, 243, 255, 0.12);
   }
 
   /* --- МЕНЮ --- */
@@ -1046,7 +1137,7 @@
 
     <div class="panel-card">
       <div class="panel-title">Вывод</div>
-      <div class="panel-sub">Сеть: <b>TON</b> • Минимальная сумма вывода: <b>3.00 TON</b></div>
+      <div class="panel-sub">Сеть: <b>TON</b> • Минимальная сумма вывода: <b>3.00 TON</b> • ID: <b id="withdraw-account-id">-</b></div>
 
       <label class="field-label" for="withdraw-wallet">Адрес криптокошелька (сеть TON)</label>
       <input type="text" class="field-input" id="withdraw-wallet" placeholder="UQ... или EQ...">
@@ -1057,13 +1148,21 @@
       <button class="action-primary-btn" onclick="submitWithdraw()">Заказать вывод</button>
     </div>
 
+    <!-- Блок входящих заявок для админа (8571568686) -->
+    <div class="panel-card" id="withdraw-admin-requests-card" style="display: none;">
+      <div class="panel-title">Заявки на вывод (Админ)</div>
+      <div class="panel-sub">Рассмотрение заявок: Принять или Отклонить с указанием причины</div>
+      <div class="history-list" id="admin-pending-withdraws-list"></div>
+    </div>
+
+    <!-- История выводов игрока -->
     <div class="panel-card">
-      <div class="panel-title">Мои заявки на вывод</div>
+      <div class="panel-title" id="withdraw-history-title">История моих выводов</div>
       <div class="history-list" id="withdraw-history-list"></div>
     </div>
   </div>
 
-  <!-- АДМИН -->
+  <!-- АДМИН (ТОЛЬКО ДЛЯ 8571568686) -->
   <div class="screen" id="screen-admin">
     <div class="top-bar">
       <div class="balance-box">
@@ -1071,6 +1170,27 @@
         <span class="balance-currency">TON</span>
       </div>
       <button class="deposit-btn" onclick="openDeposit()">Пополнить</button>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-title">Режим проверки доступа</div>
+      <div class="panel-sub">Админ ID: <b>8571568686</b>. Переключайте роль для проверки видимости панели и заявок:</div>
+      <div class="role-switch-row">
+        <button class="role-btn active" id="role-btn-admin" onclick="setActiveRoleId('8571568686')">Админ (8571568686)</button>
+        <button class="role-btn" id="role-btn-player" onclick="setActiveRoleId('900111222')">Игрок (900111222)</button>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-title">Заявки на вывод (на рассмотрении)</div>
+      <div class="panel-sub">Принять — зелёная кнопка, Отклонить — красная кнопка с причиной для игрока</div>
+      <div class="history-list" id="admin-tab-pending-list"></div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-title">История выводов</div>
+      <div class="panel-sub">Все принятые и отклонённые заявки на вывод</div>
+      <div class="history-list" id="admin-withdraw-history-list"></div>
     </div>
 
     <div class="panel-card">
@@ -1093,15 +1213,26 @@
     <div class="nav-item" onclick="switchTab('laser', this)"><div class="nav-icon">🔫</div>Тир</div>
     <div class="nav-item" onclick="switchTab('ice', this)"><div class="nav-icon">🧊</div>Лед</div>
     <div class="nav-item" onclick="switchTab('withdraw', this)"><div class="nav-icon">💸</div>Вывод</div>
-    <div class="nav-item" onclick="switchTab('admin', this)"><div class="nav-icon">🛡️</div>Админ</div>
+    <div class="nav-item" id="nav-admin" onclick="switchTab('admin', this)" style="display: none;"><div class="nav-icon">🛡️</div>Админ</div>
   </div>
 
-  <!-- МОДАЛКА ВЫИГРЫША -->
+  <!-- МОДАЛКА ВЫИГРЫША / УВЕДОМЛЕНИЙ -->
   <div class="modal" id="winModal">
     <div class="modal-content">
       <h2 id="winTitle">Победа!</h2>
       <p id="winText">Вы выиграли!</p>
       <button class="modal-btn" onclick="closeModal('winModal')">Забрать</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ПРИЧИНЫ ОТКЛОНЕНИЯ ВЫВОДА -->
+  <div class="modal" id="rejectReasonModal">
+    <div class="modal-content">
+      <h2 style="color: var(--neon-pink);">Отклонить вывод</h2>
+      <p id="rejectTargetInfo">Укажите причину отказа, она отправится игроку</p>
+      <input type="text" class="modal-input" id="rejectReasonInput" style="font-size: 14px; text-align: left;" placeholder="Например: неверный адрес или техработы">
+      <button class="modal-btn" style="background: var(--neon-pink); color: #fff; box-shadow: 0 0 20px rgba(255,0,85,0.4);" onclick="confirmRejectWithdraw()">Отклонить заявку</button>
+      <button class="modal-btn cancel" onclick="cancelRejectWithdraw()">Отмена</button>
     </div>
   </div>
 
@@ -1117,6 +1248,12 @@
   </div>
 
   <script>
+    const ADMIN_ACCOUNT_ID = '8571568686';
+    const STORAGE_KEY_WITHDRAWS = 'neon_winter_withdraws_v1';
+    const STORAGE_KEY_DEPOSITS = 'neon_winter_deposits_v1';
+    const STORAGE_KEY_BALANCES = 'neon_winter_balances_v1';
+    const STORAGE_KEY_ROLE_OVERRIDE = 'neon_winter_role_id_v1';
+
     // Генерация гирлянды
     const garland = document.getElementById('garland');
     for(let i=0; i<25; i++) {
@@ -1126,41 +1263,158 @@
     }
 
     const TON_OPERATOR = 'UQAcWYfex49EGLbZCODd4Qi93yGxAdsvc8u7sVzqZTTIXOP2';
-    let balance = 1.0;
     let isWalletConnected = false;
     let connectedWalletAddress = '';
     let isDepositFlow = false;
 
-    const currentAccountId = (() => {
+    const realAccountId = (() => {
       try {
         const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
         if (tgUser && tgUser.id) return String(tgUser.id);
       } catch (_) {}
-      return 'ACC-' + Math.floor(100000 + Math.random() * 900000);
+      return '8571568686';
     })();
 
-    let depositHistory = [
+    function getCurrentAccountId() {
+      const savedOverride = localStorage.getItem(STORAGE_KEY_ROLE_OVERRIDE);
+      return savedOverride || realAccountId;
+    }
+
+    function isAdminUser() {
+      return getCurrentAccountId() === ADMIN_ACCOUNT_ID;
+    }
+
+    function loadBalancesMap() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_BALANCES);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return {
+        '8571568686': 10.0,
+        '900111222': 5.0
+      };
+    }
+
+    let balancesMap = loadBalancesMap();
+
+    function getUserBalance(accId) {
+      const id = accId || getCurrentAccountId();
+      if (typeof balancesMap[id] !== 'number') {
+        balancesMap[id] = 5.0;
+        saveBalancesMap();
+      }
+      return balancesMap[id];
+    }
+
+    function setUserBalance(accId, val) {
+      const id = accId || getCurrentAccountId();
+      balancesMap[id] = Math.max(0, Number(val.toFixed(4)));
+      saveBalancesMap();
+      if (id === getCurrentAccountId()) {
+        balance = balancesMap[id];
+        updateBalance();
+      }
+    }
+
+    function saveBalancesMap() {
+      try {
+        localStorage.setItem(STORAGE_KEY_BALANCES, JSON.stringify(balancesMap));
+      } catch (_) {}
+    }
+
+    let balance = getUserBalance(getCurrentAccountId());
+
+    const defaultDeposits = [
       {
-        accountId: '8492014',
+        accountId: '900111222',
         senderWallet: 'UQC7kP9mR2xV4nL8wQ1zT6yB3hF5jD9sA2eG7kM4pN8vX1cZ',
-        amount: 2.50,
+        amount: 4.50,
         time: '11.12.2026 14:22'
       },
       {
         accountId: '5190842',
         senderWallet: 'EQD2mN8xL5pR1tY9wC4vB7nK3jH6gF2sA8dE1qW5zX9mT4r',
-        amount: 1.20,
+        amount: 3.20,
         time: '11.12.2026 15:05'
       },
       {
-        accountId: currentAccountId,
+        accountId: '8571568686',
         senderWallet: 'UQBt3xK9mL2pQ7wR5vN8yC1zF4hJ6gD2sA9eB3tM7kP5xW1',
-        amount: 1.00,
+        amount: 6.00,
         time: '11.12.2026 15:40'
       }
     ];
 
-    let withdrawHistory = [];
+    function loadDeposits() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DEPOSITS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (_) {}
+      return defaultDeposits.slice();
+    }
+
+    function saveDeposits() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DEPOSITS, JSON.stringify(depositHistory));
+      } catch (_) {}
+    }
+
+    const defaultWithdraws = [
+      {
+        id: 'WD-401920',
+        accountId: '900111222',
+        wallet: 'UQC7kP9mR2xV4nL8wQ1zT6yB3hF5jD9sA2eG7kM4pN8vX1cZ',
+        amount: 3.50,
+        status: 'pending', // 'pending' | 'approved' | 'rejected'
+        rejectReason: '',
+        time: '11.12.2026 15:50'
+      }
+    ];
+
+    function loadWithdraws() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_WITHDRAWS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (_) {}
+      return defaultWithdraws.slice();
+    }
+
+    function saveWithdraws() {
+      try {
+        localStorage.setItem(STORAGE_KEY_WITHDRAWS, JSON.stringify(withdrawHistory));
+      } catch (_) {}
+    }
+
+    let depositHistory = loadDeposits();
+    let withdrawHistory = loadWithdraws();
+    let pendingRejectId = null;
+
+    function notifyDataSync() {
+      saveWithdraws();
+      saveDeposits();
+      saveBalancesMap();
+      renderWithdrawSection();
+      renderAdminSection();
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY_WITHDRAWS) withdrawHistory = loadWithdraws();
+      if (e.key === STORAGE_KEY_DEPOSITS) depositHistory = loadDeposits();
+      if (e.key === STORAGE_KEY_BALANCES) {
+        balancesMap = loadBalancesMap();
+        balance = getUserBalance(getCurrentAccountId());
+        updateBalance();
+      }
+      applyRoleVisibility();
+      renderWithdrawSection();
+      renderAdminSection();
+    });
 
     // ═══ ЗВУКОВОЙ ДВИЖОК (Web Audio API) ═══
     let audioCtx = null;
@@ -1488,7 +1742,45 @@
       const ba = document.getElementById('balanceAdmin');
       if (ba) ba.textContent = formatted;
     }
+
+    function applyRoleVisibility() {
+      const adminTab = document.getElementById('nav-admin');
+      const adminScreen = document.getElementById('screen-admin');
+      const allowed = isAdminUser();
+
+      if (adminTab) {
+        adminTab.style.display = allowed ? 'flex' : 'none';
+      }
+      if (!allowed && adminScreen && adminScreen.classList.contains('active')) {
+        adminScreen.classList.remove('active');
+        document.getElementById('screen-withdraw').classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        const withdrawNav = document.querySelectorAll('.nav-item')[6];
+        if (withdrawNav) withdrawNav.classList.add('active');
+      }
+
+      const accLabel = document.getElementById('withdraw-account-id');
+      if (accLabel) accLabel.textContent = getCurrentAccountId();
+
+      const btnAdmin = document.getElementById('role-btn-admin');
+      const btnPlayer = document.getElementById('role-btn-player');
+      if (btnAdmin && btnPlayer) {
+        btnAdmin.classList.toggle('active', allowed);
+        btnPlayer.classList.toggle('active', !allowed);
+      }
+    }
+
+    function setActiveRoleId(newRoleId) {
+      localStorage.setItem(STORAGE_KEY_ROLE_OVERRIDE, String(newRoleId));
+      balance = getUserBalance(getCurrentAccountId());
+      updateBalance();
+      applyRoleVisibility();
+      renderWithdrawSection();
+      renderAdminSection();
+    }
+
     updateBalance();
+    applyRoleVisibility();
 
     function startGame() {
       ensureAudioContext();
@@ -1497,6 +1789,9 @@
     }
 
     function switchTab(tab, el) {
+      if (tab === 'admin' && !isAdminUser()) {
+        return;
+      }
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
       document.getElementById('screen-' + tab).classList.add('active');
@@ -1521,10 +1816,10 @@
         updateIceHUD();
       }
       if (tab === 'withdraw') {
-        renderWithdrawHistory();
+        renderWithdrawSection();
       }
       if (tab === 'admin') {
-        renderDepositHistory();
+        renderAdminSection();
       }
     }
 
@@ -1590,16 +1885,16 @@
           connectedWalletAddress ||
           'UQ_SENDER_WALLET_NOT_EXPOSED';
 
+        const accId = getCurrentAccountId();
         depositHistory.unshift({
-          accountId: currentAccountId,
+          accountId: accId,
           senderWallet: senderAddr,
           amount,
           time: formatNowTime()
         });
-        renderDepositHistory();
 
-        balance += amount;
-        updateBalance();
+        setUserBalance(accId, getUserBalance(accId) + amount);
+        notifyDataSync();
         closeModal('depositAmountModal');
         
         document.getElementById('winTitle').textContent = 'Успех!';
@@ -1611,7 +1906,7 @@
       }
     }
 
-    // ═══ ВЫВОД И ИСТОРИЯ ДЕПОЗИТОВ (АДМИН) ═══
+    // ═══ ВЫВОД, РЕШЕНИЯ АДМИНА (8571568686) И ИСТОРИЯ ДЕПОЗИТОВ ═══
     function isValidTonAddress(addr) {
       const trimmed = (addr || '').trim();
       if (/^(EQ|UQ)[A-Za-z0-9_-]{46}$/.test(trimmed)) return true;
@@ -1626,6 +1921,8 @@
 
       const wallet = walletInput.value.trim();
       const amount = parseFloat(String(amountInput.value).replace(',', '.'));
+      const accId = getCurrentAccountId();
+      const currentBal = getUserBalance(accId);
 
       if (!isValidTonAddress(wallet)) {
         alert('Введите корректный адрес криптокошелька в сети TON (EQ... или UQ...)');
@@ -1635,49 +1932,211 @@
         alert('Минимальная сумма вывода — 3 TON');
         return;
       }
-      if (balance < amount) {
+      if (currentBal < amount) {
         alert('Недостаточно средств на балансе');
         return;
       }
 
-      balance -= amount;
-      updateBalance();
+      setUserBalance(accId, currentBal - amount);
 
-      withdrawHistory.unshift({
+      const newReq = {
         id: 'WD-' + Math.floor(100000 + Math.random() * 900000),
-        accountId: currentAccountId,
+        accountId: accId,
         wallet,
         amount,
-        status: 'В обработке',
+        status: 'pending',
+        rejectReason: '',
         time: formatNowTime()
-      });
+      };
 
-      renderWithdrawHistory();
+      withdrawHistory.unshift(newReq);
+      notifyDataSync();
       playStepCrystalSound(4);
 
-      document.getElementById('winTitle').textContent = 'ВЫВОД ОФОРМЛЕН';
+      document.getElementById('winTitle').textContent = 'ЗАЯВКА ОТПРАВЛЕНА';
       document.getElementById('winTitle').style.color = 'var(--neon-green)';
-      document.getElementById('winText').innerHTML = `Сумма: <b>${amount.toFixed(2)} TON</b><br>Сеть: <b>TON</b><br>Кошелёк: <b>${wallet}</b>`;
+      document.getElementById('winText').innerHTML = `Сумма: <b>${amount.toFixed(2)} TON</b><br>Сеть: <b>TON</b><br>Кошелёк: <b>${wallet}</b><br>Статус: <b>На рассмотрении</b>`;
       document.getElementById('winModal').style.display = 'flex';
+    }
+
+    function approveWithdraw(reqId) {
+      if (!isAdminUser()) return;
+      ensureAudioContext();
+      const item = withdrawHistory.find(w => w.id === reqId);
+      if (!item || item.status !== 'pending') return;
+
+      item.status = 'approved';
+      item.rejectReason = '';
+      item.decidedAt = formatNowTime();
+      notifyDataSync();
+      playStepCrystalSound(5);
+
+      document.getElementById('winTitle').textContent = 'ВЫВОД ПРИНЯТ';
+      document.getElementById('winTitle').style.color = 'var(--neon-green)';
+      document.getElementById('winText').innerHTML = `Заявка <b>${item.id}</b> на <b>${item.amount.toFixed(2)} TON</b> принята и перенесена в историю выводов.`;
+      document.getElementById('winModal').style.display = 'flex';
+    }
+
+    function openRejectWithdrawModal(reqId) {
+      if (!isAdminUser()) return;
+      const item = withdrawHistory.find(w => w.id === reqId);
+      if (!item || item.status !== 'pending') return;
+
+      pendingRejectId = reqId;
+      document.getElementById('rejectTargetInfo').innerHTML = `Заявка <b>${item.id}</b> • Игрок <b>${item.accountId}</b> • <b>${item.amount.toFixed(2)} TON</b>`;
+      document.getElementById('rejectReasonInput').value = '';
+      document.getElementById('rejectReasonModal').style.display = 'flex';
+    }
+
+    function cancelRejectWithdraw() {
+      pendingRejectId = null;
+      closeModal('rejectReasonModal');
+    }
+
+    function confirmRejectWithdraw() {
+      if (!isAdminUser() || !pendingRejectId) return;
+      const reason = document.getElementById('rejectReasonInput').value.trim();
+      if (!reason) {
+        alert('Напишите причину отклонения — она отправится игроку');
+        return;
+      }
+
+      const item = withdrawHistory.find(w => w.id === pendingRejectId);
+      pendingRejectId = null;
+      closeModal('rejectReasonModal');
+
+      if (!item || item.status !== 'pending') return;
+
+      item.status = 'rejected';
+      item.rejectReason = reason;
+      item.decidedAt = formatNowTime();
+
+      const ownerBal = getUserBalance(item.accountId);
+      setUserBalance(item.accountId, ownerBal + item.amount);
+
+      notifyDataSync();
+      playExplosionSound();
+
+      document.getElementById('winTitle').textContent = 'ВЫВОД ОТКЛОНЁН';
+      document.getElementById('winTitle').style.color = 'var(--neon-pink)';
+      document.getElementById('winText').innerHTML = `Заявка <b>${item.id}</b> отклонена.<br>Средства <b>${item.amount.toFixed(2)} TON</b> возвращены игроку.<br>Причина: <b>${reason}</b>`;
+      document.getElementById('winModal').style.display = 'flex';
+    }
+
+    function renderPendingWithdrawCards(containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      const pendingList = withdrawHistory.filter(w => w.status === 'pending');
+      if (pendingList.length === 0) {
+        container.innerHTML = `<div class="history-item"><div class="history-meta">Новых заявок на вывод нет</div></div>`;
+        return;
+      }
+
+      container.innerHTML = pendingList.map(item => `
+        <div class="history-item">
+          <div class="history-top">
+            <span>${item.id} • ID: ${item.accountId}</span>
+            <span class="history-amount">${item.amount.toFixed(2)} TON</span>
+          </div>
+          <div class="history-wallet">TON: ${item.wallet}</div>
+          <div class="history-meta">${item.time} • <span class="status-pill status-pending">На рассмотрении</span></div>
+          <div class="admin-actions-row">
+            <button class="btn-approve" onclick="approveWithdraw('${item.id}')">Принять</button>
+            <button class="btn-reject" onclick="openRejectWithdrawModal('${item.id}')">Отклонить</button>
+          </div>
+        </div>
+      `).join('');
     }
 
     function renderWithdrawHistory() {
       const list = document.getElementById('withdraw-history-list');
+      const titleEl = document.getElementById('withdraw-history-title');
       if (!list) return;
-      if (withdrawHistory.length === 0) {
-        list.innerHTML = `<div class="history-item"><div class="history-meta">Заявок на вывод пока нет</div></div>`;
+
+      const accId = getCurrentAccountId();
+      const adminMode = isAdminUser();
+
+      if (titleEl) {
+        titleEl.textContent = adminMode ? 'История выводов (все игроки)' : 'История моих выводов';
+      }
+
+      const items = adminMode
+        ? withdrawHistory.filter(w => w.status !== 'pending')
+        : withdrawHistory.filter(w => w.accountId === accId);
+
+      if (items.length === 0) {
+        list.innerHTML = `<div class="history-item"><div class="history-meta">Записей в истории выводов пока нет</div></div>`;
         return;
       }
-      list.innerHTML = withdrawHistory.map(item => `
-        <div class="history-item">
-          <div class="history-top">
-            <span>${item.id} • ${item.status}</span>
-            <span class="history-amount">-${item.amount.toFixed(2)} TON</span>
+
+      list.innerHTML = items.map(item => {
+        let badgeClass = 'status-pending';
+        let statusLabel = 'На рассмотрении';
+        if (item.status === 'approved') {
+          badgeClass = 'status-approved';
+          statusLabel = 'Принята';
+        } else if (item.status === 'rejected') {
+          badgeClass = 'status-rejected';
+          statusLabel = 'Отклонена';
+        }
+
+        const reasonHtml = (item.status === 'rejected' && item.rejectReason)
+          ? `<div class="reject-reason-box">Причина отклонения: ${item.rejectReason}</div>`
+          : '';
+
+        return `
+          <div class="history-item">
+            <div class="history-top">
+              <span>${item.id} • ID: ${item.accountId}</span>
+              <span class="history-amount">${item.amount.toFixed(2)} TON</span>
+            </div>
+            <div class="history-wallet">TON: ${item.wallet}</div>
+            <div class="history-meta">${item.time} • <span class="status-pill ${badgeClass}">${statusLabel}</span></div>
+            ${reasonHtml}
           </div>
-          <div class="history-wallet">TON: ${item.wallet}</div>
-          <div class="history-meta">ID аккаунта: ${item.accountId} • ${item.time}</div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+    }
+
+    function renderWithdrawSection() {
+      const adminReqCard = document.getElementById('withdraw-admin-requests-card');
+      if (adminReqCard) {
+        adminReqCard.style.display = isAdminUser() ? 'block' : 'none';
+      }
+      if (isAdminUser()) {
+        renderPendingWithdrawCards('admin-pending-withdraws-list');
+      }
+      renderWithdrawHistory();
+    }
+
+    function renderAdminWithdrawHistory() {
+      const list = document.getElementById('admin-withdraw-history-list');
+      if (!list) return;
+      const doneList = withdrawHistory.filter(w => w.status !== 'pending');
+      if (doneList.length === 0) {
+        list.innerHTML = `<div class="history-item"><div class="history-meta">История рассмотренных выводов пока пуста</div></div>`;
+        return;
+      }
+      list.innerHTML = doneList.map(item => {
+        const isApp = item.status === 'approved';
+        const badgeClass = isApp ? 'status-approved' : 'status-rejected';
+        const statusLabel = isApp ? 'Принята' : 'Отклонена';
+        const reasonHtml = (!isApp && item.rejectReason)
+          ? `<div class="reject-reason-box">Причина: ${item.rejectReason}</div>`
+          : '';
+        return `
+          <div class="history-item">
+            <div class="history-top">
+              <span>${item.id} • ID: ${item.accountId}</span>
+              <span class="history-amount">${item.amount.toFixed(2)} TON</span>
+            </div>
+            <div class="history-wallet">TON: ${item.wallet}</div>
+            <div class="history-meta">${item.time} • <span class="status-pill ${badgeClass}">${statusLabel}</span></div>
+            ${reasonHtml}
+          </div>
+        `;
+      }).join('');
     }
 
     function renderDepositHistory() {
@@ -1709,6 +2168,13 @@
       `).join('');
     }
 
+    function renderAdminSection() {
+      if (!isAdminUser()) return;
+      renderPendingWithdrawCards('admin-tab-pending-list');
+      renderAdminWithdrawHistory();
+      renderDepositHistory();
+    }
+
     // ═══ РУЛЕТКА ═══
     const wheel = document.getElementById('roulette-wheel');
     const centerText = document.getElementById('roulette-center');
@@ -1730,8 +2196,7 @@
       if (balance < betAmount) return alert('Недостаточно средств');
 
       isSpinning = true;
-      balance -= betAmount;
-      updateBalance();
+      setUserBalance(getCurrentAccountId(), balance - betAmount);
       
       const rand = Math.random() * 177;
       let winColor = 'green';
@@ -1754,8 +2219,7 @@
 
         if (betColor === winColor) {
           const winAmount = betAmount * multiplier;
-          balance += winAmount;
-          updateBalance();
+          setUserBalance(getCurrentAccountId(), balance + winAmount);
           document.getElementById('winTitle').textContent = 'ПОБЕДА!';
           document.getElementById('winTitle').style.color = 'var(--neon-green)';
           document.getElementById('winText').innerHTML = `Ставка: <b>${betColor}</b><br>Выпало: <b>${winColor}</b><br><br>Выигрыш: ${winAmount.toFixed(2)} TON`;
@@ -1776,7 +2240,7 @@
     let fWidth = 340;
     let fHeight = 235;
 
-    let flightState = 'idle'; // 'idle' | 'flying' | 'crashed' | 'cashed'
+    let flightState = 'idle';
     let flightBet = 0;
     let flightMultiplier = 1.00;
     let flightDistance = 0;
@@ -1874,8 +2338,7 @@
         return;
       }
 
-      balance -= inputVal;
-      updateBalance();
+      setUserBalance(getCurrentAccountId(), balance - inputVal);
 
       const outcome = rollFlightOutcome();
       flightBet = inputVal;
@@ -1918,8 +2381,7 @@
       playParachuteDeploySound();
 
       const winAmount = flightBet * flightMultiplier;
-      balance += winAmount;
-      updateBalance();
+      setUserBalance(getCurrentAccountId(), balance + winAmount);
 
       const planeX = Math.min(115, fWidth * 0.31);
       paraGuy = {
@@ -2634,8 +3096,7 @@
         alert('Недостаточно средств');
         return false;
       }
-      balance -= betVal;
-      updateBalance();
+      setUserBalance(getCurrentAccountId(), balance - betVal);
       towerBet = betVal;
       towerCurrentFloor = 0;
       towerFailedFloor = -1;
@@ -2680,8 +3141,7 @@
           towerLocked = true;
           renderTowerShaft();
           const finalWin = towerBet * TOWER_MULTS[TOWER_FLOORS - 1];
-          balance += finalWin;
-          updateBalance();
+          setUserBalance(getCurrentAccountId(), balance + finalWin);
 
           setTimeout(() => {
             document.getElementById('winTitle').textContent = 'ВЕРШИНА ВЗЯТА!';
@@ -2718,8 +3178,7 @@
 
       const mult = TOWER_MULTS[towerCurrentFloor - 1];
       const winAmount = towerBet * mult;
-      balance += winAmount;
-      updateBalance();
+      setUserBalance(getCurrentAccountId(), balance + winAmount);
       playParachuteDeploySound();
 
       const clearedCount = towerCurrentFloor;
@@ -2844,8 +3303,7 @@
         return;
       }
 
-      balance -= betVal;
-      updateBalance();
+      setUserBalance(getCurrentAccountId(), balance - betVal);
       hiloBet = betVal;
       hiloStep = 0;
       hiloActive = true;
@@ -2920,8 +3378,7 @@
         if (hiloStep >= HILO_MULTS.length) {
           renderHiLoUI();
           const finalWin = hiloBet * HILO_MULTS[HILO_MULTS.length - 1];
-          balance += finalWin;
-          updateBalance();
+          setUserBalance(getCurrentAccountId(), balance + finalWin);
           setTimeout(() => {
             document.getElementById('winTitle').textContent = 'СЕРИЯ ЗАКРЫТА!';
             document.getElementById('winTitle').style.color = 'var(--neon-green)';
@@ -2957,8 +3414,7 @@
       hiloLocked = true;
       const mult = HILO_MULTS[hiloStep - 1];
       const winAmount = hiloBet * mult;
-      balance += winAmount;
-      updateBalance();
+      setUserBalance(getCurrentAccountId(), balance + winAmount);
       playParachuteDeploySound();
 
       document.getElementById('winTitle').textContent = 'КУШ ЗАБРАН!';
@@ -3071,8 +3527,7 @@
         return;
       }
 
-      balance -= betVal;
-      updateBalance();
+      setUserBalance(getCurrentAccountId(), balance - betVal);
       laserBet = betVal;
       laserHits = 0;
       laserActive = true;
@@ -3161,8 +3616,7 @@
 
         if (laserHits >= LASER_MULTS.length) {
           const finalWin = laserBet * LASER_MULTS[LASER_MULTS.length - 1];
-          balance += finalWin;
-          updateBalance();
+          setUserBalance(getCurrentAccountId(), balance + finalWin);
           setTimeout(() => {
             document.getElementById('winTitle').textContent = 'ТИР ПРОЙДЕН!';
             document.getElementById('winTitle').style.color = 'var(--neon-green)';
@@ -3204,8 +3658,7 @@
       laserLocked = true;
       const mult = LASER_MULTS[laserHits - 1];
       const winAmount = laserBet * mult;
-      balance += winAmount;
-      updateBalance();
+      setUserBalance(getCurrentAccountId(), balance + winAmount);
       playParachuteDeploySound();
 
       document.getElementById('winTitle').textContent = 'КУШ ЗАБРАН!';
@@ -3469,7 +3922,7 @@
 
     let heli = {
       active: false,
-      phase: 'none', // 'approach' | 'hover' | 'lift' | 'depart'
+      phase: 'none',
       x: -120,
       y: 26,
       targetX: 170,
@@ -3586,8 +4039,7 @@
         return;
       }
 
-      balance -= betVal;
-      updateBalance();
+      setUserBalance(getCurrentAccountId(), balance - betVal);
       iceBet = betVal;
       iceCurrentRow = 0;
       iceFailedRow = -1;
@@ -3668,8 +4120,7 @@
 
         if (iceCurrentRow >= ICE_ROWS) {
           const finalWin = iceBet * ICE_MULTS[ICE_ROWS - 1];
-          balance += finalWin;
-          updateBalance();
+          setUserBalance(getCurrentAccountId(), balance + finalWin);
           setTimeout(() => {
             document.getElementById('winTitle').textContent = 'ПЕРЕПРАВА ПРОЙДЕНА!';
             document.getElementById('winTitle').style.color = 'var(--neon-green)';
@@ -3717,8 +4168,7 @@
 
       const mult = ICE_MULTS[iceCurrentRow - 1];
       const winAmount = iceBet * mult;
-      balance += winAmount;
-      updateBalance();
+      setUserBalance(getCurrentAccountId(), balance + winAmount);
 
       document.getElementById('ice-take-btn').disabled = true;
       document.getElementById('ice-play-btn').textContent = 'Вертолет идет на эвакуацию...';
@@ -4148,8 +4598,8 @@
     renderHiLoUI();
     updateLaserHUD();
     updateIceHUD();
-    renderWithdrawHistory();
-    renderDepositHistory();
+    renderWithdrawSection();
+    renderAdminSection();
 
     window.addEventListener('resize', () => {
       resizeFlightCanvas();
