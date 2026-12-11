@@ -817,7 +817,7 @@
     </div>
 
     <div class="winter-banner">
-      <span>🧊 Переправа по льдинам • Вызов вертолёта</span>
+      <span>🧊 Переправа по льдинам • Спасательный вертолёт</span>
       <span class="winter-chip">6 рядов</span>
     </div>
 
@@ -989,15 +989,11 @@
     const STORAGE_KEY_BALANCES = 'neon_winter_balances_v3';
     const STARS_MIN_DEPOSIT = 25;
 
-    // ═══ НАСТРОЙКА РЕАЛЬНОЙ ОПЛАТЫ STARS ЧЕРЕЗ ВАШЕГО БОТА ═══
-    // Укажите URL вашего бэкенда/бота, который по POST { amount, currency: "XTR", userId, initData }
-    // возвращает { invoiceUrl: "https://t.me/$..." } (сгенерированный через Bot API createInvoiceLink).
     const STARS_CONFIG = {
       botUsername: 'GangGiftBot',
       invoiceEndpoint: ''
     };
 
-    // ═══ ВАЛЮТА: TON ИЛИ STARS ═══
     let currentCurrency = 'TON';
 
     function isStars() {
@@ -1025,7 +1021,7 @@
       return isStars() ? 10 : 0.1;
     }
 
-    // ═══ ГИРЛЯНДА ═══
+    // --- ГИРЛЯНДА ---
     (function buildGarland() {
       const svg = document.getElementById('garlandSvg');
       if (!svg) return;
@@ -1055,7 +1051,7 @@
       svg.innerHTML = out;
     })();
 
-    // ═══ СНЕГ НА CANVAS ═══
+    // --- СНЕГ НА CANVAS ---
     const snowCanvas = document.getElementById('snowCanvas');
     const sCtx = snowCanvas.getContext('2d', { alpha: true });
     let snowW = window.innerWidth;
@@ -1112,7 +1108,7 @@
     }
     requestAnimationFrame(renderSnow);
 
-    // ═══ АККАУНТЫ И БАЛАНСЫ ═══
+    // --- АККАУНТЫ И БАЛАНСЫ ---
     const TON_OPERATOR = 'UQAcWYfex49EGLbZCODd4Qi93yGxAdsvc8u7sVzqZTTIXOP2';
     let isWalletConnected = false;
     let connectedWalletAddress = '';
@@ -1308,7 +1304,7 @@
       document.getElementById('winModal').style.display = 'flex';
     }
 
-    // ═══ ИСТОРИЯ ДЕПОЗИТОВ И ВЫВОДОВ ═══
+    // --- ИСТОРИЯ ДЕПОЗИТОВ И ВЫВОДОВ ---
     const defaultDeposits = [
       {
         accountId: '900111222',
@@ -1387,7 +1383,7 @@
       renderAdminSection();
     });
 
-    // ═══ ЗВУКОВОЙ ДВИЖОК ═══
+    // --- ЗВУКОВОЙ ДВИЖОК ---
     let audioCtx = null;
     let engineOsc = null, engineSubOsc = null, engineMasterGain = null;
     let heliOsc = null, heliSubOsc = null, heliGain = null;
@@ -1450,14 +1446,14 @@
       stopHelicopterSound();
       heliGain = ctx.createGain();
       heliGain.gain.setValueAtTime(0.01, ctx.currentTime);
-      heliGain.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + 0.12);
+      heliGain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.08);
       heliGain.connect(ctx.destination);
       heliOsc = ctx.createOscillator();
       heliOsc.type = 'sawtooth';
-      heliOsc.frequency.setValueAtTime(28, ctx.currentTime);
+      heliOsc.frequency.setValueAtTime(34, ctx.currentTime);
       const chopFilter = ctx.createBiquadFilter();
       chopFilter.type = 'lowpass';
-      chopFilter.frequency.setValueAtTime(190, ctx.currentTime);
+      chopFilter.frequency.setValueAtTime(220, ctx.currentTime);
       heliOsc.connect(chopFilter);
       chopFilter.connect(heliGain);
       heliOsc.start();
@@ -1642,7 +1638,7 @@
 
     function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
-    // ═══ TON CONNECT + РЕАЛЬНЫЙ ПЛАТЁЖ TELEGRAM STARS ЧЕРЕЗ БОТА ═══
+    // --- TON CONNECT + STARS ---
     const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
       manifestUrl: 'https://kewsapp.github.io/win-ton/tonconnect-manifest.json',
       walletsListConfiguration: {
@@ -1790,11 +1786,11 @@
           currency: 'XTR',
           accountId: getCurrentAccountId()
         }));
-        alert(`Запрос на счёт ${starsAmt} ⭐ Stars отправлен вашему боту @${STARS_CONFIG.botUsername}. Подключите invoiceEndpoint или ссылку счёта бота для открытия окна оплаты.`);
+        alert(`Запрос на счёт ${starsAmt} ⭐ Stars отправлен вашему боту @${STARS_CONFIG.botUsername}.`);
         return false;
       }
 
-      alert(`Для реальной оплаты ⭐ Stars укажите ваш бэкенд в STARS_CONFIG.invoiceEndpoint (метод бота createInvoiceLink с currency: "XTR") или передайте ?stars_invoice=...`);
+      alert(`Для оплаты ⭐ Stars укажите ваш эндпоинт в STARS_CONFIG.invoiceEndpoint или передайте ?stars_invoice=...`);
       return false;
     }
 
@@ -1898,7 +1894,7 @@
       }
     }
 
-    // ═══ ВЫВОД И АДМИН-ПАНЕЛЬ ═══
+    // --- ВЫВОД И АДМИН-ПАНЕЛЬ ---
     function isValidTonAddress(addr) {
       const trimmed = (addr || '').trim();
       if (/^(EQ|UQ)[A-Za-z0-9_-]{46}$/.test(trimmed)) return true;
@@ -2138,7 +2134,7 @@
       renderDepositHistory();
     }
 
-    // ═══ РУЛЕТКА ═══
+    // --- РУЛЕТКА ---
     const wheel = document.getElementById('roulette-wheel');
     const centerText = document.getElementById('roulette-center');
     let isSpinning = false;
@@ -2194,7 +2190,7 @@
       }, 5000);
     }
 
-    // ═══ ПОЛЕТ (САМОЛЁТ С КРЫЛЬЯМИ, ТУРБИНОЙ И ЧЕЛОВЕЧКОМ ПОД КРЫЛОМ КАК НА 36134.JPG) ═══
+    // --- ПОЛЕТ ---
     const flightCanvas = document.getElementById('flightCanvas');
     const fCtx = flightCanvas.getContext('2d', { alpha: true });
     let fWidth = 340, fHeight = 225;
@@ -2375,20 +2371,17 @@
       ctx.fill();
     }
 
-    // Человечек под крылом (зацепился за край крыла как на фото 36134.jpg)
     function drawClingingGuy(ctx, gx, gy, time) {
       const swing = Math.sin(time * 9) * 0.16;
       ctx.save();
       ctx.translate(gx, gy);
       ctx.rotate(swing);
 
-      // Рюкзак за спиной
       ctx.fillStyle = '#e11d48';
       ctx.beginPath();
       ctx.roundRect(-7, 2, 5, 9, 2);
       ctx.fill();
 
-      // Правая рука тянется вверх и держится за крыло
       ctx.strokeStyle = '#f3c69f';
       ctx.lineWidth = 2.4;
       ctx.lineCap = 'round';
@@ -2397,13 +2390,11 @@
       ctx.lineTo(6, -6);
       ctx.stroke();
 
-      // Тело в куртке
       ctx.fillStyle = '#b47b44';
       ctx.beginPath();
       ctx.roundRect(-3.5, 2, 7.5, 9.5, 2.5);
       ctx.fill();
 
-      // Голова + синий шлем / очки
       ctx.fillStyle = '#f3c69f';
       ctx.beginPath();
       ctx.arc(1, -1.5, 4.2, 0, Math.PI * 2);
@@ -2414,11 +2405,9 @@
       ctx.arc(0.5, -2.5, 4.5, Math.PI * 0.95, Math.PI * 2.05);
       ctx.fill();
 
-      // Очки / маска
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(1.5, -3.2, 3.8, 2.2);
 
-      // Ноги в ботинках
       ctx.strokeStyle = '#7c4d25';
       ctx.lineWidth = 2.6;
       ctx.beginPath();
@@ -2431,13 +2420,11 @@
       ctx.restore();
     }
 
-    // Самолёт с хвостом, крыльями, турбиной и зацепившимся человечком под крылом
     function drawPlaneAndHangingGuy(ctx, cx, cy, pitch, time, hasGuyOnPlane) {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(pitch);
 
-      // Дальнее крыло
       ctx.fillStyle = '#9aa8c4';
       ctx.beginPath();
       ctx.moveTo(12, -2);
@@ -2447,7 +2434,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Вертикальный киль (хвост)
       ctx.fillStyle = '#3b82f6';
       ctx.beginPath();
       ctx.moveTo(-36, -6);
@@ -2466,7 +2452,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Горизонтальный стабилизатор
       ctx.fillStyle = '#cbd5e1';
       ctx.beginPath();
       ctx.moveTo(-42, 0);
@@ -2476,7 +2461,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Фюзеляж
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
       ctx.moveTo(-52, 1);
@@ -2487,13 +2471,11 @@
       ctx.closePath();
       ctx.fill();
 
-      // Синяя и красная полосы вдоль фюзеляжа
       ctx.fillStyle = '#2563eb';
       ctx.fillRect(-40, 2.2, 92, 2.1);
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(-40, 4.3, 88, 1.5);
 
-      // Кабина пилота
       ctx.fillStyle = '#1e293b';
       ctx.beginPath();
       ctx.moveTo(46, -5.5);
@@ -2503,7 +2485,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Иллюминаторы
       ctx.fillStyle = '#1e293b';
       for (let wx = -26; wx <= 34; wx += 7.5) {
         ctx.beginPath();
@@ -2511,7 +2492,6 @@
         ctx.fill();
       }
 
-      // Ближнее несущее крыло
       ctx.fillStyle = '#e2e8f0';
       ctx.beginPath();
       ctx.moveTo(14, 2);
@@ -2521,7 +2501,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Гондола двигателя / турбины под крылом
       ctx.fillStyle = '#cbd5e1';
       ctx.beginPath();
       ctx.roundRect(6, 7, 16, 8.5, 3.5);
@@ -2531,7 +2510,6 @@
       ctx.ellipse(22, 11.2, 2.2, 4.1, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Зацепившийся за край крыла человечек
       if (hasGuyOnPlane) {
         drawClingingGuy(ctx, -14, 14, time);
       }
@@ -2684,7 +2662,7 @@
       requestAnimationFrame(updateAndDrawFlight);
     }
 
-    // ═══ БАШНЯ (TOWER) ═══
+    // --- БАШНЯ (TOWER) ---
     const TOWER_FLOORS = 6;
     const TOWER_MULTS = [1.32, 1.75, 2.35, 3.20, 4.45, 6.20];
     let towerActive = false, towerLocked = false, towerBet = 0, towerCurrentFloor = 0, towerFailedFloor = -1, towerPlan = [];
@@ -2847,7 +2825,7 @@
       renderTowerShaft();
     }
 
-    // ═══ БОЛЬШЕ / МЕНЬШЕ (HI-LO) ═══
+    // --- БОЛЬШЕ / МЕНЬШЕ (HI-LO) ---
     const HILO_RANKS = [
       { label: '2', val: 2 }, { label: '3', val: 3 }, { label: '4', val: 4 }, { label: '5', val: 5 },
       { label: '6', val: 6 }, { label: '7', val: 7 }, { label: '8', val: 8 }, { label: '9', val: 9 },
@@ -2998,7 +2976,7 @@
 
     function resetHiLoRound() { hiloActive = false; hiloLocked = false; hiloStep = 0; hiloFlash = ''; renderHiLoUI(); }
 
-    // ═══ ЛАЗЕРНЫЙ ТИР ═══
+    // --- ЛАЗЕРНЫЙ ТИР ---
     const laserCanvas = document.getElementById('laserCanvas');
     const lCtx = laserCanvas.getContext('2d', { alpha: true });
     let lWidth = 340, lHeight = 225;
@@ -3171,14 +3149,14 @@
       requestAnimationFrame(updateAndDrawLaser);
     }
 
-    // ═══ ХРУПКИЙ ЛЕД ═══
+    // --- ХРУПКИЙ ЛЕД + РЕАЛИСТИЧНЫЙ СПАСАТЕЛЬНЫЙ ВЕРТОЛЁТ С БЫСТРЫМ ПОДЪЁМОМ ---
     const iceCanvas = document.getElementById('iceCanvas');
     const iCtx = iceCanvas.getContext('2d', { alpha: true });
     let iWidth = 340, iHeight = 225;
     const ICE_ROWS = 6, ICE_COLS = 3, ICE_MULTS = [1.30, 1.72, 2.30, 3.10, 4.25, 5.85];
     let iceActive = false, iceLocked = false, iceBet = 0, iceCurrentRow = 0, iceFailedRow = -1, iceFailedCol = -1, iceBoard = [];
     let walker = { x: 170, y: 195, startX: 170, startY: 195, targetX: 170, targetY: 195, col: 1, jumpProgress: 1, jumping: false, falling: false, vy: 0, climbing: false };
-    let heli = { active: false, phase: 'none', x: -120, y: 24, targetX: 170, targetY: 26, ropeLen: 0, targetRopeLen: 140, rotorAngle: 0 };
+    let heli = { active: false, phase: 'none', x: -120, y: 26, targetX: 170, targetY: 28, ropeLen: 0, targetRopeLen: 120, rotorAngle: 0, tailRotorAngle: 0 };
 
     function getIceCircleSpec(rowIdx, colIdx) {
       const leftPad = 42, rightPad = 14, topPad = 38, bottomPad = 14;
@@ -3301,8 +3279,16 @@
       ensureAudioContext(); iceLocked = true;
       const winAmount = iceBet * ICE_MULTS[iceCurrentRow - 1];
       setUserBalance(getCurrentAccountId(), balance + winAmount, currentCurrency);
-      heli.active = true; heli.phase = 'approach'; heli.x = iWidth + 80; heli.y = 24;
-      heli.targetX = walker.x; heli.targetY = 26; heli.ropeLen = 0; heli.targetRopeLen = Math.max(24, walker.y - 32);
+      const safeX = Math.max(76, Math.min(iWidth - 66, walker.x));
+      const hoverY = Math.max(28, Math.min(44, walker.y - 78));
+      heli.active = true;
+      heli.phase = 'approach';
+      heli.x = iWidth + 70;
+      heli.y = hoverY - 8;
+      heli.targetX = safeX;
+      heli.targetY = hoverY;
+      heli.ropeLen = 0;
+      heli.targetRopeLen = Math.max(18, (walker.y - 4) - (hoverY + 12));
       startHelicopterSound();
     }
 
@@ -3321,6 +3307,122 @@
       iceFailedRow = -1; iceFailedCol = -1; iceBoard = []; walker.falling = false; walker.climbing = false;
       walker.jumping = false; walker.col = 1; heli.active = false; heli.phase = 'none'; heli.ropeLen = 0;
       resizeIceCanvas(); updateIceHUD();
+    }
+
+    function drawRealisticRescueHeli(ctx, hx, hy, ropeLen, rotorAngle, tailAngle, showRope) {
+      // Трос и спасательный крюк/петля
+      if (showRope && ropeLen > 0) {
+        const hookY = hy + 12 + ropeLen;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(hx, hy + 11);
+        ctx.lineTo(hx, hookY);
+        ctx.stroke();
+
+        // Кольцо / петля троса
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(hx, hookY + 2, 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(hx, hy);
+
+      // Хвостовая балка и киль
+      ctx.fillStyle = '#3b2566';
+      ctx.beginPath();
+      ctx.moveTo(14, -2);
+      ctx.lineTo(44, -6);
+      ctx.lineTo(44, 1);
+      ctx.lineTo(14, 3);
+      ctx.closePath();
+      ctx.fill();
+
+      // Вертикальный хвостовой стабилизатор
+      ctx.fillStyle = '#c04bff';
+      ctx.beginPath();
+      ctx.moveTo(40, -5);
+      ctx.lineTo(46, -15);
+      ctx.lineTo(50, -15);
+      ctx.lineTo(46, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Рулевой винт на хвосте
+      const tr = Math.sin(tailAngle) * 6;
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(47, -11 - tr);
+      ctx.lineTo(47, -11 + tr);
+      ctx.stroke();
+
+      // Полозья шасси и стойки
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-12, 8); ctx.lineTo(-10, 13);
+      ctx.moveTo(10, 8); ctx.lineTo(8, 13);
+      ctx.moveTo(-18, 13); ctx.lineTo(15, 13);
+      ctx.stroke();
+
+      // Основной фюзеляж
+      const bodyGrad = ctx.createLinearGradient(0, -11, 0, 9);
+      bodyGrad.addColorStop(0, '#a855f7');
+      bodyGrad.addColorStop(0.55, '#581c87');
+      bodyGrad.addColorStop(1, '#2e1065');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(-22, 2);
+      ctx.quadraticCurveTo(-20, -10, 4, -10);
+      ctx.quadraticCurveTo(18, -10, 20, 0);
+      ctx.quadraticCurveTo(18, 8, 2, 8);
+      ctx.lineTo(-16, 8);
+      ctx.quadraticCurveTo(-23, 7, -22, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#e9d5ff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Полоса вдоль борта
+      ctx.fillStyle = '#ff2a9d';
+      ctx.fillRect(-16, 0.5, 32, 2.2);
+
+      // Остекление кабины пилота
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(-18, 1);
+      ctx.quadraticCurveTo(-15, -7.5, -4, -7.5);
+      ctx.lineTo(-4, 1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Блик на стекле
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-13, -4.5);
+      ctx.lineTo(-8, -1.5);
+      ctx.stroke();
+
+      // Мачта несущего винта
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-2, -13, 3, 4);
+
+      // Вращающийся несущий винт сверху
+      const span = Math.cos(rotorAngle) * 30;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-0.5 - span, -13.5);
+      ctx.lineTo(-0.5 + span, -13.5);
+      ctx.stroke();
+
+      ctx.restore();
     }
 
     iceCanvas.addEventListener('pointerdown', (e) => {
@@ -3374,27 +3476,53 @@
         }
 
         if (heli.active) {
-          heli.rotorAngle += dt * 28;
+          heli.rotorAngle += dt * 36;
+          heli.tailRotorAngle += dt * 44;
+
           if (heli.phase === 'approach') {
-            heli.x += Math.sign(heli.targetX - heli.x) * Math.min(Math.abs(heli.targetX - heli.x), 460 * dt);
-            if (Math.abs(heli.targetX - heli.x) < 4) { heli.x = heli.targetX; heli.phase = 'hover'; }
-          } else if (heli.phase === 'hover') {
-            heli.ropeLen += 420 * dt;
-            if (heli.ropeLen >= heli.targetRopeLen) { heli.ropeLen = heli.targetRopeLen; heli.phase = 'lift'; walker.climbing = true; }
-          } else if (heli.phase === 'lift') {
-            walker.y -= 145 * dt;
-            if (walker.y <= heli.y + 10) { walker.y = heli.y + 10; heli.phase = 'depart'; }
+            const dx = heli.targetX - heli.x;
+            const stepX = Math.sign(dx) * Math.min(Math.abs(dx), 640 * dt);
+            heli.x += stepX;
+            heli.y += (heli.targetY - heli.y) * Math.min(1, dt * 12);
+            if (Math.abs(heli.targetX - heli.x) < 3) {
+              heli.x = heli.targetX;
+              heli.y = heli.targetY;
+              heli.phase = 'drop_rope';
+            }
+          } else if (heli.phase === 'drop_rope') {
+            heli.ropeLen += 680 * dt;
+            if (heli.ropeLen >= heli.targetRopeLen) {
+              heli.ropeLen = heli.targetRopeLen;
+              heli.phase = 'hoist';
+              walker.climbing = true;
+              walker.x = heli.x;
+            }
+          } else if (heli.phase === 'hoist') {
+            // Быстрый подъём человека вверх по тросу к вертолёту
+            walker.x = heli.x;
+            walker.y -= 290 * dt;
+            const hookBottomY = heli.y + 12 + heli.ropeLen;
+            if (walker.y - 4 <= hookBottomY) {
+              heli.ropeLen = Math.max(0, (walker.y - 4) - (heli.y + 12));
+            }
+            if (walker.y <= heli.y + 12) {
+              walker.y = heli.y + 12;
+              heli.ropeLen = 0;
+              heli.phase = 'depart';
+            }
           } else if (heli.phase === 'depart') {
-            heli.x -= 390 * dt; heli.y -= 95 * dt;
-            walker.x = heli.x; walker.y = heli.y + 10;
-            if (heli.x < -90) { heli.active = false; finishIceHelicopterExtraction(); }
+            heli.x -= 540 * dt;
+            heli.y -= 140 * dt;
+            walker.x = heli.x;
+            walker.y = heli.y + 12;
+            if (heli.x < -80 || heli.y < -40) {
+              heli.active = false;
+              finishIceHelicopterExtraction();
+            }
           }
-          iCtx.strokeStyle = '#e0aaff'; iCtx.lineWidth = 2;
-          iCtx.beginPath(); iCtx.moveTo(heli.x, heli.y + 8); iCtx.lineTo(heli.x, heli.y + 8 + heli.ropeLen); iCtx.stroke();
-          iCtx.fillStyle = '#3b1866';
-          iCtx.beginPath(); iCtx.ellipse(heli.x, heli.y, 18, 8, 0, 0, Math.PI * 2); iCtx.fill();
-          const span = Math.cos(heli.rotorAngle) * 24;
-          iCtx.strokeStyle = '#fff'; iCtx.beginPath(); iCtx.moveTo(heli.x - span, heli.y - 9); iCtx.lineTo(heli.x + span, heli.y - 9); iCtx.stroke();
+
+          const showRope = heli.phase === 'drop_rope' || heli.phase === 'hoist';
+          drawRealisticRescueHeli(iCtx, heli.x, heli.y, heli.ropeLen, heli.rotorAngle, heli.tailRotorAngle, showRope);
         }
 
         if (iceActive || walker.falling || walker.climbing) {
