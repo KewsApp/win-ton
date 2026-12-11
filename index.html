@@ -12,7 +12,7 @@
   :root {
     --neon-cyan: #c04bff;
     --neon-pink: #ff2a9d;
-    --neon-green: #9d4edd;
+    --neon-green: #00e676;
     --bg-dark: #090414;
   }
 
@@ -97,15 +97,23 @@
   }
   .deposit-btn:active { transform: scale(0.95); }
 
-  /* --- РУЛЕТКА --- */
+  /* --- РУЛЕТКА (1 ЗЕЛЁНЫЙ СЕКТОР 60..90 DEG) --- */
   .roulette-container { position: relative; width: 280px; height: 280px; margin: 0 auto 30px; }
   .roulette-wheel {
     width: 100%; height: 100%; border-radius: 50%;
     background: conic-gradient(
-      #160a29 0deg 30deg, var(--neon-pink) 30deg 60deg, var(--neon-cyan) 60deg 90deg, 
-      #160a29 90deg 120deg, var(--neon-pink) 120deg 150deg, var(--neon-cyan) 150deg 180deg,
-      #160a29 180deg 210deg, var(--neon-pink) 210deg 240deg, var(--neon-cyan) 240deg 270deg,
-      #160a29 270deg 300deg, var(--neon-pink) 300deg 330deg, var(--neon-cyan) 330deg 360deg
+      #160a29 0deg 30deg,
+      var(--neon-pink) 30deg 60deg,
+      var(--neon-green) 60deg 90deg,
+      #160a29 90deg 120deg,
+      var(--neon-pink) 120deg 150deg,
+      #160a29 150deg 180deg,
+      var(--neon-pink) 180deg 210deg,
+      #160a29 210deg 240deg,
+      var(--neon-pink) 240deg 270deg,
+      #160a29 270deg 300deg,
+      var(--neon-pink) 300deg 330deg,
+      #160a29 330deg 360deg
     );
     box-shadow: 0 0 50px rgba(176,38,255,0.35), inset 0 0 30px #06020d;
     border: 6px solid #2b124d;
@@ -147,7 +155,12 @@
   .bet-btn:active { transform: scale(0.95); }
   .bet-btn.red { background: rgba(255,42,157,0.14); border-color: var(--neon-pink); color: #ff79c6; box-shadow: 0 0 16px rgba(255,42,157,0.28); }
   .bet-btn.black { background: rgba(176,38,255,0.1); border-color: #7c3aed; color: #e9d5ff; }
-  .bet-btn.green { background: rgba(192,75,255,0.16); border-color: var(--neon-cyan); color: #e0aaff; box-shadow: 0 0 16px rgba(176,38,255,0.32); }
+  .bet-btn.green {
+    background: rgba(0, 230, 118, 0.18);
+    border-color: var(--neon-green);
+    color: #69f0ae;
+    box-shadow: 0 0 18px rgba(0, 230, 118, 0.38);
+  }
 
   /* --- ПОЛЕТ (CRASH) --- */
   .flight-arena {
@@ -958,7 +971,7 @@
     <div class="bet-grid">
       <div class="bet-btn red" onclick="spin('red', 1.5)">Red x1.5</div>
       <div class="bet-btn black" onclick="spin('black', 2)">Black x2</div>
-      <div class="bet-btn green" onclick="spin('green', 0.5)">Green x0.5</div>
+      <div class="bet-btn green" onclick="spin('green', 15)">Green x15</div>
     </div>
   </div>
 
@@ -1184,6 +1197,19 @@
     </div>
 
     <div class="panel-card">
+      <div class="panel-title">Выдать баланс по ID</div>
+      <div class="panel-sub">Стартовый баланс у всех <b>0.00 TON</b>. Укажите ID игрока и сумму выдачи — баланс сразу увидит игрок на своём экране:</div>
+
+      <label class="field-label" for="admin-grant-id">ID игрока</label>
+      <input type="text" class="field-input" id="admin-grant-id" placeholder="Например: 900111222">
+
+      <label class="field-label" for="admin-grant-amount">Сумма выдачи (TON)</label>
+      <input type="number" class="field-input" id="admin-grant-amount" value="1.0" step="0.1" min="0.01" placeholder="1.0">
+
+      <button class="action-primary-btn" onclick="grantBalanceById()">Выдать баланс</button>
+    </div>
+
+    <div class="panel-card">
       <div class="panel-title">Заявки на вывод (на рассмотрении)</div>
       <div class="panel-sub">Принять — фиолетовая кнопка, Отклонить — розовая кнопка с причиной для игрока</div>
       <div class="history-list" id="admin-tab-pending-list"></div>
@@ -1253,7 +1279,7 @@
     const ADMIN_ACCOUNT_ID = '8571568686';
     const STORAGE_KEY_WITHDRAWS = 'neon_winter_withdraws_v1';
     const STORAGE_KEY_DEPOSITS = 'neon_winter_deposits_v1';
-    const STORAGE_KEY_BALANCES = 'neon_winter_balances_v1';
+    const STORAGE_KEY_BALANCES = 'neon_winter_balances_v2';
     const STORAGE_KEY_ROLE_OVERRIDE = 'neon_winter_role_id_v1';
 
     // Генерация гирлянды
@@ -1289,33 +1315,58 @@
     function loadBalancesMap() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY_BALANCES);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
       } catch (_) {}
-      return {
-        '8571568686': 10.0,
-        '900111222': 5.0
-      };
+      return {};
     }
 
     let balancesMap = loadBalancesMap();
 
     function getUserBalance(accId) {
-      const id = accId || getCurrentAccountId();
-      if (typeof balancesMap[id] !== 'number') {
-        balancesMap[id] = 5.0;
+      const id = String(accId || getCurrentAccountId());
+      if (typeof balancesMap[id] !== 'number' || isNaN(balancesMap[id])) {
+        balancesMap[id] = 0;
         saveBalancesMap();
       }
       return balancesMap[id];
     }
 
     function setUserBalance(accId, val) {
-      const id = accId || getCurrentAccountId();
-      balancesMap[id] = Math.max(0, Number(val.toFixed(4)));
+      const id = String(accId || getCurrentAccountId());
+      balancesMap[id] = Math.max(0, Number(Number(val).toFixed(4)));
       saveBalancesMap();
       if (id === getCurrentAccountId()) {
         balance = balancesMap[id];
         updateBalance();
       }
+    }
+
+    function grantBalanceById() {
+      if (!isAdminUser()) return;
+      ensureAudioContext();
+      const targetId = (document.getElementById('admin-grant-id').value || '').trim();
+      const rawAmt = parseFloat(String(document.getElementById('admin-grant-amount').value || '').replace(',', '.'));
+
+      if (!targetId) {
+        alert('Введите ID игрока');
+        return;
+      }
+      if (isNaN(rawAmt) || rawAmt <= 0) {
+        alert('Введите положительную сумму выдачи');
+        return;
+      }
+
+      const nextBal = getUserBalance(targetId) + rawAmt;
+      setUserBalance(targetId, nextBal);
+      playStepCrystalSound(4);
+
+      document.getElementById('winTitle').textContent = 'БАЛАНС ВЫДАН';
+      document.getElementById('winTitle').style.color = '#e0aaff';
+      document.getElementById('winText').innerHTML = `Игроку <b>${targetId}</b> выдано <b>+${rawAmt.toFixed(2)} TON</b><br>Текущий баланс игрока: <b>${nextBal.toFixed(2)} TON</b>`;
+      document.getElementById('winModal').style.display = 'flex';
     }
 
     function saveBalancesMap() {
@@ -2177,17 +2228,25 @@
       renderDepositHistory();
     }
 
-    // ═══ РУЛЕТКА ═══
+    // ═══ РУЛЕТКА (1 ЗЕЛЁНЫЙ СЕКТОР, НИКОГДА НЕ ВЫПАДАЕТ) ═══
     const wheel = document.getElementById('roulette-wheel');
     const centerText = document.getElementById('roulette-center');
     let isSpinning = false;
     let currentRotation = 0;
 
+    // Единственный зелёный сектор находится в диапазоне 60..90 deg (центр 75 deg) и исключён из выпадающих секторов
     const sectors = [
-      { color: 'black', center: 15 }, { color: 'red', center: 45 }, { color: 'green', center: 75 },
-      { color: 'black', center: 105 }, { color: 'red', center: 135 }, { color: 'green', center: 165 },
-      { color: 'black', center: 195 }, { color: 'red', center: 225 }, { color: 'green', center: 255 },
-      { color: 'black', center: 285 }, { color: 'red', center: 315 }, { color: 'green', center: 345 }
+      { color: 'black', center: 15 },
+      { color: 'red', center: 45 },
+      { color: 'black', center: 105 },
+      { color: 'red', center: 135 },
+      { color: 'black', center: 165 },
+      { color: 'red', center: 195 },
+      { color: 'black', center: 225 },
+      { color: 'red', center: 255 },
+      { color: 'black', center: 285 },
+      { color: 'red', center: 315 },
+      { color: 'black', center: 345 }
     ];
 
     function spin(betColor, multiplier) {
@@ -2200,24 +2259,19 @@
       isSpinning = true;
       setUserBalance(getCurrentAccountId(), balance - betAmount);
       
-      const rand = Math.random() * 177;
-      let winColor = 'green';
-      if (rand < 40) winColor = 'black';
-      else if (rand < 100) winColor = 'red';
-      else winColor = 'green';
-
+      const winColor = Math.random() < 0.5 ? 'black' : 'red';
       const matchingSectors = sectors.filter(s => s.color === winColor);
       const winSector = matchingSectors[Math.floor(Math.random() * matchingSectors.length)];
 
       const targetAngle = 360 - winSector.center;
-      const randomOffset = (Math.random() - 0.5) * 20;
+      const randomOffset = (Math.random() - 0.5) * 16;
       
       currentRotation += 360 * 5 + (targetAngle - (currentRotation % 360)) + randomOffset;
       wheel.style.transform = `rotate(${currentRotation}deg)`;
 
       setTimeout(() => {
-        centerText.textContent = winColor === 'green' ? '0' : (winColor === 'red' ? 'RED' : 'BLK');
-        centerText.style.color = winColor === 'green' ? '#e0aaff' : (winColor === 'red' ? 'var(--neon-pink)' : '#fff');
+        centerText.textContent = winColor === 'red' ? 'RED' : 'BLK';
+        centerText.style.color = winColor === 'red' ? 'var(--neon-pink)' : '#fff';
 
         if (betColor === winColor) {
           const winAmount = betAmount * multiplier;
